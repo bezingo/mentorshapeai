@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mentorshape · Arabic and right to left · prototype</title>
+<style>
+:root{
+  --midnight:#1a1550;--midnight-700:#2a2470;--sky:#9dc4ff;--lime:#e2f79e;--blush:#ffdce3;--ember:#ff5122;--ember-text:#b3320b;
+  --on-tint:#1a1550;--on-midnight:#f3f3fa;--s100:#f3f3fa;--s000:#ffffff;--s200:#e8e8f3;--ink:#1a1550;--ink-muted:#4f4c78;--ink-subtle:#64618c;
+  --line:#dcdbea;--line-strong:#7f7ca8;--action:#1a1550;--on-action:#ffffff;--focus:#c2380d;--success:#17704a;--warning:#8a5300;--danger:#bf2a1f;
+  --r-sm:8px;--r-md:12px;--r-lg:20px;--r-xl:28px;--pill:999px;
+  --shadow:0 1px 2px rgba(26,21,80,.08),0 12px 32px rgba(26,21,80,.14);
+  --sans:"Instrument Sans","IBM Plex Sans Arabic","Helvetica Neue",Arial,sans-serif;
+  --arabic:"IBM Plex Sans Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,"Instrument Sans",sans-serif;
+  --mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);font-size:15px;line-height:22px;color:var(--ink);background:var(--s100)}
+html[lang="ar"] body{font-family:var(--arabic);letter-spacing:0}
+:lang(en){font-family:var(--sans)}
+:lang(ar){font-family:var(--arabic);letter-spacing:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mono,.num{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.02em}
+html[lang="ar"] .mono{letter-spacing:0}
+.eyebrow{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+html[lang="ar"] .eyebrow{letter-spacing:0;text-transform:none;font-size:13px}
+.display-m{font-size:32px;line-height:34px;font-weight:600;letter-spacing:-.02em;margin:0}
+html[lang="ar"] .display-m{letter-spacing:0;line-height:42px}
+.title{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;margin:0}
+html[lang="ar"] .title{letter-spacing:0;line-height:31px}
+.body-l{font-size:17px;line-height:26px}
+.body-s{font-size:13px;line-height:18px;color:var(--ink-muted)}
+.label{font-size:15px;line-height:20px;font-weight:600}
+.muted{color:var(--ink-muted)}
+.subtle{color:var(--ink-subtle)}
+.ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+[dir="rtl"] .ico.is-dir{transform:scaleX(-1)}
+/* reviewer chrome: always English, left to right */
+.rev{font-family:var(--sans);direction:ltr;text-align:left;background:#fff;border:1.5px dashed var(--line-strong);border-radius:var(--r-md);margin:12px;padding:0}
+.rev summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.rev summary::-webkit-details-marker{display:none}
+.rev summary .tag{font-size:12px;color:var(--ink-subtle);font-weight:500}
+.rev .inner{padding:0 14px 14px}
+.flows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.flows button{text-align:left;border:1.5px solid var(--line-strong);background:var(--s000);border-radius:var(--r-sm);padding:8px 10px;font-size:13px;line-height:18px}
+.flows button b{display:block;font-size:12px;color:var(--ink-subtle);font-weight:600}
+.flows button.on{background:var(--s200);border-color:var(--midnight)}
+.hood{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:13px;line-height:18px}
+.hood h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-subtle)}
+.hood code,.rev code{font-family:var(--mono);font-size:12px;background:var(--s200);padding:1px 4px;border-radius:4px}
+.hood ul{margin:0;padding-left:16px}
+.instr{direction:ltr;text-align:left;font-family:var(--sans);margin:0 12px 8px;padding:8px 12px;border-radius:var(--r-sm);background:#fff6d6;border:1px solid #e6c766;font-size:13px;line-height:18px;color:#4a3800}
+.instr:empty{display:none}
+.revctl{direction:ltr;text-align:left;font-family:var(--sans);border:1.5px dashed var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;margin-block:12px}
+.revctl b{font-size:12px;color:var(--ink-subtle);margin-inline-end:4px}
+.revctl button{border:1.5px solid var(--line-strong);background:#fff;border-radius:var(--pill);padding:3px 10px;font-size:12px}
+.revctl button.on{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+/* app shell */
+.shell{display:grid;grid-template-columns:1fr;min-height:640px;margin:0 12px 12px;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--s100)}
+.side{display:none;background:var(--midnight);color:var(--on-midnight);padding:20px 14px}
+.side .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px;margin-bottom:24px;font-family:var(--sans)}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--pill);color:var(--on-midnight);text-decoration:none;font-weight:500;margin-bottom:2px}
+.side a.on{background:var(--on-midnight);color:var(--midnight)}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--s000);border-bottom:1px solid var(--line)}
+.top .brand-m{display:flex;align-items:center;gap:6px;font-weight:600;font-family:var(--sans)}
+.top .spacer{flex:1}
+.seg{display:inline-flex;background:var(--s200);border-radius:var(--pill);padding:3px}
+.seg button{border:0;background:transparent;border-radius:var(--pill);padding:5px 12px;font-weight:600;font-size:13px;line-height:16px}
+.seg button.on{background:var(--action);color:var(--on-action)}
+.who{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.av-mentee{background:var(--lime);color:var(--on-tint)}.av-mentor{background:var(--sky);color:var(--on-tint)}.av-org{background:var(--s200);color:var(--ink)}
+.roletag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--pill)}
+.content{padding:16px;flex:1;padding-bottom:96px}
+.bottom{position:sticky;bottom:0;display:flex;gap:2px;overflow-x:auto;background:var(--s000);border-top:1px solid var(--line);padding:6px}
+.bottom a{flex:1 0 74px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;line-height:14px;padding:6px 4px;border-radius:var(--r-sm);color:var(--ink-muted);text-decoration:none;text-align:center}
+.bottom a.on{background:var(--s200);color:var(--ink);font-weight:600}
+@media (min-width:900px){
+  .shell{grid-template-columns:248px 1fr}
+  .side{display:block}
+  .bottom{display:none}
+  .top .brand-m{display:none}
+  .content{padding:24px;padding-bottom:32px}
+}
+/* components */
+.card{background:var(--s000);border:1px solid var(--line);border-radius:var(--r-md);padding:16px}
+@media (min-width:900px){.card{padding:24px}}
+.grid{display:grid;gap:16px}
+@media (min-width:900px){.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}}
+.stack>*+*{margin-top:16px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.sky{background:var(--sky);color:var(--on-tint);border-color:transparent}
+.lime{background:var(--lime);color:var(--on-tint);border-color:transparent}
+.blush{background:var(--blush);color:var(--on-tint);border-color:transparent}
+.mid{background:var(--midnight);color:var(--on-midnight);border-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--pill);padding:10px 18px;font-weight:600;font-size:15px;line-height:20px;border:1.5px solid var(--line-strong);background:var(--s000);color:var(--ink);text-decoration:none}
+.btn.primary{background:var(--action);border-color:var(--action);color:var(--on-action)}
+.btn.ember{background:var(--ember);border-color:var(--ember);color:var(--midnight)}
+.btn.sm{padding:6px 12px;font-size:13px;line-height:16px}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:16px;font-weight:600;padding:4px 10px;border-radius:var(--pill);background:var(--s200)}
+.badge-ai{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;background:var(--s000);border-radius:var(--pill);padding:2px 8px}
+.ok{color:var(--success)}.warn{color:var(--warning)}.bad{color:var(--danger)}
+.progress{height:10px;background:var(--s200);border-radius:var(--pill);overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--midnight);border-radius:var(--pill)}
+.weeks{display:flex;gap:6px}
+.weeks span{flex:1;height:28px;border-radius:var(--r-sm);background:var(--s200);display:grid;place-items:center;font-size:11px;font-family:var(--mono)}
+.weeks span.done{background:var(--lime)}
+.weeks span.now{background:var(--ember);color:var(--midnight)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.cb{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line-strong);background:var(--s000);display:grid;place-items:center;flex:none;padding:0}
+.cb.on{background:var(--midnight);border-color:var(--midnight);color:#fff}
+.done-t{text-decoration:line-through;color:var(--ink-subtle)}
+.slot{border:1.5px solid var(--line-strong);background:var(--s000);border-radius:var(--r-sm);padding:10px 12px;font-family:var(--mono);font-size:14px;min-width:96px}
+.slot.on{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.day{border:1.5px solid var(--line-strong);background:var(--s000);border-radius:var(--r-sm);padding:8px 12px;min-width:110px;text-align:start}
+.day.on{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.day small{display:block;font-size:12px;opacity:.8}
+.cover{background:var(--midnight);color:var(--on-midnight);border-radius:var(--r-lg);padding:24px;position:relative;overflow:hidden}
+.cover .arch{position:absolute;inset-block-start:-30px;inset-inline-end:-30px;width:180px;height:180px;opacity:.9}
+.onelink{max-width:560px;margin:0 auto}
+.linkcard{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--s000);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.offer{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.price{font-family:var(--mono);font-weight:500;font-size:15px;color:var(--ember-text);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--ink-muted);font-weight:600}
+.tablewrap{overflow-x:auto;position:relative}
+.stat .num{font-size:40px;line-height:40px;font-weight:500;letter-spacing:-.02em;display:block;margin-block:6px}
+.quote{border-inline-start:3px solid var(--midnight);padding-inline-start:12px;margin:8px 0}
+.gloss{font-size:13px;color:var(--ink-muted);display:block;margin-top:4px}
+.fallback{outline:1.5px dashed var(--warning);outline-offset:2px;border-radius:3px}
+.toast{position:fixed;inset-inline:16px;bottom:84px;margin:auto;max-width:440px;background:var(--midnight);color:var(--on-midnight);border-radius:var(--r-md);padding:12px 16px;box-shadow:var(--shadow);z-index:20;font-size:14px}
+@media (min-width:900px){.toast{bottom:24px}}
+.overlay{position:fixed;inset:0;background:rgba(26,21,80,.6);display:grid;place-items:center;z-index:30}
+.overlay .box{background:#fff;border-radius:var(--r-lg);padding:20px;max-width:420px;width:calc(100% - 32px);direction:ltr;text-align:left;font-family:var(--sans)}
+.pickopt{display:flex;align-items:center;justify-content:space-between;width:100%;border:1.5px solid var(--line-strong);background:var(--s000);border-radius:var(--r-md);padding:16px;text-align:start}
+.pickopt.on{border:2px solid var(--midnight);background:var(--s200)}
+.pickopt .big{font-size:22px;font-weight:600}
+.email{max-width:600px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.email .eh{background:var(--s200);padding:10px 16px;font-size:13px}
+.email .eb{padding:20px}
+.email h2{margin:0 0 12px;font-size:20px}
+.input{width:100%;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);padding:10px 12px;background:var(--s000)}
+textarea.input{min-height:150px;line-height:22px}
+select.input{padding:8px 10px}
+.bidirow{padding:12px 0;border-bottom:1px solid var(--line)}
+.bidirow:last-child{border-bottom:0}
+.empty{text-align:center;padding:32px 16px;background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px;border-radius:var(--r-md)}
+.skel{height:12px;border-radius:6px;background:var(--s200);margin:8px 0;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;inset-inline-start:0}
+</style>
+</head>
+<body>
+
+<details class="rev" id="flowsBox" open>
+  <summary><span>Try these flows</span><span class="tag">Reviewer panel · resets mock data each time</span></summary>
+  <div class="inner"><div class="flows" id="flowList"></div></div>
+</details>
+<details class="rev" id="hoodBox">
+  <summary><span>Under the hood</span><span class="tag">What the server renders, the profile record, events, missing strings</span></summary>
+  <div class="inner"><div class="hood" id="hood"></div></div>
+</details>
+<div class="instr" id="instr"></div>
+
+<div class="shell" id="shell"></div>
+<div id="toastHost"></div>
+<div id="overlayHost"></div>
+
+<script>
+/* ---------------- icons ---------------- */
+const IC={
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+ sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+ flame:'<path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 .5c0-1.5.5-2.5 1.5-3.5.2 1.5 1 2.3 2 2.5C11 8.5 11 5.5 12 3z"/>',
+ home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ file:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ org:'<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+ text:'<path d="M4 6h16M4 12h10M4 18h16"/>',
+ video:'<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ warn:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+function ico(n,dir){return '<svg class="ico'+(dir?' is-dir':'')+'" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>'}
+const LOGO='<svg width="28" height="22" viewBox="0 0 40 32" aria-hidden="true"><path d="M5 30V21a6.5 6.5 0 0 1 13 0v9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 30V13a8.5 8.5 0 0 1 17 0v17" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="11.5" cy="8" r="3.2" fill="#ff5122"/></svg>';
+const ARCH='<svg class="arch" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 100V60a25 25 0 0 1 50 0v40" fill="none" stroke="#9dc4ff" stroke-width="14"/><path d="M60 100V35a30 30 0 0 1 60 0v65" fill="none" stroke="#9dc4ff" stroke-width="14"/><circle cx="35" cy="22" r="8" fill="#ff5122"/></svg>';
+
+/* ---------------- string catalogue ---------------- */
+const STR={en:{
+ 'nav.home':'Home','nav.find':'Find a mentor','nav.myonelink':'My OneLink','nav.notes':'Session notes','nav.org':'Org dashboard','nav.email':'Email previews','nav.settings':'Settings','nav.bidi':'Mixed text',
+ 'role.mentee.f':'Mentee','role.mentor.f':'Mentor','role.org.f':'Org admin',
+ 'lang.label':'Language',
+ 'picker.title':'Choose your language','picker.sub':'You can change it any time in Settings.','picker.browser':'Your browser language','picker.continue':'Continue',
+ 'toast.saved':'Saved to your profile. Every device will open in {lang}.','lang.en':'English','lang.ar':'Arabic',
+ 'home.greeting':'Good evening, {name}','home.today':'Today is {date}','home.next':'Your next session','home.with':'with {name}','home.join':'Join on Google Meet',
+ 'home.goal':'Your goal','home.milestones':'{n} of {m} milestones','home.steps':'Your steps this week','home.due':'Due {date}',
+ 'home.streak':'{n}-week streak','home.streakHint':'One step before Sunday keeps it going.','home.latest':'Latest AI notes','home.openNotes':'Open notes',
+ 'home.emptyTitle':'No sessions yet','home.emptyBody':'Your first step: a free intro call with a mentor.','home.emptyCta':'Find a mentor','home.noSteps':'No steps yet. Steps appear after your first session.',
+ 'home.weekShort':'W{n}','home.latestBody':'CV review and internship plan · 3 steps, 1 decision',
+ 'ol.role':'Mentor','ol.aff':'Alumni · Al Noor University · Class of 2016','ol.verified':'Verified',
+ 'ol.bio':'I help first-time PMs ship their first roadmap without losing the team.','ol.loc':'London · speaks English and Arabic',
+ 'ol.offers':'Offers','ol.o1':'Free intro call','ol.o1m':'30 min · Google Meet','ol.free':'Free','ol.o2':'3 months to your first PM role','ol.o2m':'Mentorship cycle · 6 sessions',
+ 'ol.links':'Links','ol.b1':'How I review a PM case study','ol.b2':'My PM reading list','ol.inEn':'In English','ol.inAr':'In Arabic',
+ 'ol.book':'Book a call with {name}','ol.pageLang':'Page language','ol.onlyEn':'This page is in English only.','ol.onlyAr':'This page is in Arabic only.',
+ 'ol.because':'Shown in English because your browser is set to English.','ol.copy':'Copy link','ol.copied':'Link copied','ol.publishIn':'Publish in','ol.both':'Both',
+ 'bk.title':'Free intro call with {name}','bk.meta':'30 min · Google Meet · Free','bk.tz':'Times in your time zone','bk.pickDay':'Pick a day','bk.pickTime':'Pick a time',
+ 'bk.mentorTime':'That is {time} for {name} in London.','bk.confirm':'Confirm booking','bk.need':'Pick a time to continue.','bk.done':'Booked',
+ 'bk.doneBody':'We sent the invite {l1} to {email}, and {l2} to {name}.','bk.inAr':'in Arabic','bk.inEn':'in English','bk.preview':'Preview the reminder email','bk.back':'Back','bk.home':'Go to Home',
+ 'bk.night':'This time is after midnight for you.','bk.noSlots':'No times left this week.',
+ 'nt.title':'Session · {date}','nt.topic':'CV review and internship plan','nt.with':'with {name}','nt.by':'Written by mentorshape AI',
+ 'nt.ok':'Language check passed','nt.fail':'These notes came back in Arabic.','nt.ask':'Ask for English','nt.summary':'Summary','nt.decisions':'Decisions','nt.steps':'Steps',
+ 'nt.quotes':'In their words','nt.questions':'Open questions','nt.confirm':'Confirm notes','nt.confirmed':'You confirmed these notes.','nt.waiting':'Waiting for {name} to confirm.',
+ 'nt.lang':'Notes language','nt.same':'Same as app ({lang})','nt.rendered':'Your version was written from the {src} version. Steps and dates are the same for both of you.',
+ 'nt.writing':'Writing your {lang} version…','nt.transcript':'Transcript (editable)','nt.gloss':'mentorshape AI translation','nt.digest':'Preview the digest email','nt.due':'Due {date}',
+ 'nt.emptyTitle':'No notes yet','nt.emptyBody':'Notes appear here after your first session.','nt.saveT':'Save transcript','nt.savedT':'Transcript saved. Notes will refresh.',
+ 'em.title':'Email previews','em.digest':'Daily digest','em.reminder':'Session reminder','em.guardian':'Guardian note','em.to':'To',
+ 'org.title':'Org dashboard','org.uni':'Al Noor University · Spring term 2027','org.verified':'Verified members','org.pairs':'Active pairs','org.sessions':'Sessions held','org.goals':'Goals progressing',
+ 'org.privacy':'Counts only. This dashboard never shows notes, transcripts or recordings.','org.invites':'Invites','org.name':'Name','org.email':'Email','org.lang':'Invite language','org.status':'Status',
+ 'org.st.verified':'Verified','org.st.pending':'Pending','org.st.bounced':'Bounced','org.resend':'Resend','org.resent':'Sent again {inl}.','org.langSaved':'Invite language changed.',
+ 'st.title':'Settings','st.lang':'App language','st.langHelp':'Screens, emails and AI notes use this language. Saved to your profile.','st.saved':'Saved to your profile',
+ 'st.notes':'AI notes language','st.tz':'Time zone','st.digits':'Numbers','st.digitsVal':'Western digits (0–9)',
+ 'bd.title':'Mixed text check','bd.sub':'Names, handles, emails and links keep their direction inside sentences.','bd.email':'Email','bd.url':'Your OneLink',
+ 'common.or':'or'
+},ar:{
+ 'nav.home':'الرئيسية','nav.find':'البحث عن مرشد','nav.myonelink':'صفحتي على {OneLink}','nav.notes':'ملاحظات الجلسات','nav.org':'لوحة الجامعة','nav.email':'معاينة الرسائل','nav.settings':'الإعدادات','nav.bidi':'النص المختلط',
+ 'role.mentee.f':'متعلّمة','role.mentor.f':'مرشدة','role.org.f':'مسؤولة البرنامج',
+ 'lang.label':'اللغة',
+ 'picker.title':'اختر لغتك','picker.sub':'يمكنك تغييرها في أي وقت من الإعدادات.','picker.browser':'لغة متصفحك','picker.continue':'متابعة',
+ 'toast.saved':'حفظنا اختيارك في ملفك. ستفتح كل أجهزتك {lang}.','lang.en':'بالإنجليزية','lang.ar':'بالعربية',
+ 'home.greeting':'مساء الخير يا {name}','home.today':'اليوم {date}','home.next':'جلستك القادمة','home.with':'مع {name}','home.join':'الانضمام عبر {Google Meet}',
+ 'home.goal':'هدفك','home.milestones':'{n} من {m} مراحل','home.steps':'خطواتك هذا الأسبوع','home.due':'الموعد: {date}',
+ 'home.streak':'سلسلة {n} أسابيع','home.streakHint':'خطوة واحدة قبل الأحد تكفي لتستمر السلسلة.','home.latest':'أحدث ملاحظات الذكاء الاصطناعي','home.openNotes':'عرض الملاحظات',
+ 'home.emptyTitle':'لا توجد جلسات بعد','home.emptyBody':'الخطوة الأولى: مكالمة تعارف مجانية مع مرشد.','home.emptyCta':'البحث عن مرشد','home.noSteps':'لا خطوات بعد. تظهر الخطوات بعد جلستك الأولى.',
+ 'home.weekShort':'أ{n}','home.latestBody':'مراجعة السيرة الذاتية وخطة التدريب · 3 خطوات وقرار واحد',
+ 'ol.role':'مرشدة','ol.aff':'خريجة · جامعة النور · دفعة 2016','ol.verified':'موثّقة',
+ 'ol.bio':'أساعد مديري المنتجات الجدد على إطلاق أول خارطة طريق دون أن يخسروا فريقهم.','ol.loc':'لندن · تتحدث الإنجليزية والعربية',
+ 'ol.offers':'العروض','ol.o1':'مكالمة تعارف مجانية','ol.o1m':'30 دقيقة · {Google Meet}','ol.free':'مجانًا','ol.o2':'3 أشهر نحو أول وظيفة في إدارة المنتجات','ol.o2m':'دورة إرشاد · 6 جلسات',
+ 'ol.links':'روابط','ol.b1':'كيف أراجع دراسة حالة في إدارة المنتجات','ol.inEn':'بالإنجليزية','ol.inAr':'بالعربية',
+ 'ol.book':'حجز مكالمة مع {name}','ol.pageLang':'لغة الصفحة','ol.onlyEn':'هذه الصفحة متاحة بالإنجليزية فقط.','ol.onlyAr':'هذه الصفحة متاحة بالعربية فقط.',
+ 'ol.because':'تظهر الصفحة بالعربية لأن لغة متصفحك العربية.','ol.copy':'نسخ الرابط','ol.copied':'تم نسخ الرابط','ol.publishIn':'النشر باللغة','ol.both':'اللغتان',
+ 'bk.title':'مكالمة تعارف مجانية مع {name}','bk.meta':'30 دقيقة · {Google Meet} · مجانًا','bk.tz':'المواعيد بتوقيتك','bk.pickDay':'اختيار اليوم','bk.pickTime':'اختيار الوقت',
+ 'bk.mentorTime':'يوافق ذلك {time} عند {name} في لندن.','bk.confirm':'تأكيد الحجز','bk.need':'يلزم اختيار وقت للمتابعة.','bk.done':'تم الحجز',
+ 'bk.doneBody':'أرسلنا الدعوة {l1} إلى {email}، و{l2} إلى {name}.','bk.inAr':'بالعربية','bk.inEn':'بالإنجليزية','bk.preview':'معاينة رسالة التذكير','bk.back':'رجوع','bk.home':'الذهاب إلى الرئيسية',
+ 'bk.night':'هذا الموعد بعد منتصف الليل بتوقيتك.','bk.noSlots':'لا مواعيد متبقية هذا الأسبوع.',
+ 'nt.title':'جلسة · {date}','nt.topic':'مراجعة السيرة الذاتية وخطة التدريب','nt.with':'مع {name}','nt.by':'كتبها {mentorshape AI}',
+ 'nt.ok':'اجتازت الملاحظات فحص اللغة','nt.fail':'وصلت هذه الملاحظات بالإنجليزية.','nt.ask':'طلب نسخة عربية','nt.summary':'الملخص','nt.decisions':'القرارات','nt.steps':'الخطوات',
+ 'nt.quotes':'بكلماتهم','nt.questions':'أسئلة مفتوحة','nt.confirm':'تأكيد الملاحظات','nt.confirmed':'تم تأكيد الملاحظات.','nt.waiting':'بانتظار تأكيد {name}.',
+ 'nt.lang':'لغة الملاحظات','nt.same':'مثل لغة التطبيق ({lang})','nt.rendered':'كُتبت نسختك من النسخة {src}. الخطوات والمواعيد نفسها لكما.',
+ 'nt.writing':'نكتب نسختك {lang}…','nt.transcript':'نص المكالمة (قابل للتعديل)','nt.gloss':'ترجمة {mentorshape AI}','nt.digest':'معاينة الملخص اليومي','nt.due':'الموعد: {date}',
+ 'nt.emptyTitle':'لا ملاحظات بعد','nt.emptyBody':'تظهر الملاحظات هنا بعد جلستك الأولى.','nt.saveT':'حفظ النص','nt.savedT':'تم حفظ النص. ستُحدَّث الملاحظات.',
+ 'em.title':'معاينة الرسائل','em.digest':'الملخص اليومي','em.reminder':'تذكير بالجلسة','em.guardian':'رسالة ولي الأمر','em.to':'إلى',
+ 'org.title':'لوحة الجامعة','org.uni':'جامعة النور · فصل الربيع 2027','org.verified':'أعضاء موثّقون','org.pairs':'ثنائيات نشطة','org.sessions':'جلسات منعقدة','org.goals':'أهداف تتقدم',
+ 'org.privacy':'أرقام فقط. لا تعرض هذه اللوحة الملاحظات أو نصوص المكالمات أو التسجيلات.','org.invites':'الدعوات','org.name':'الاسم','org.email':'البريد الإلكتروني','org.lang':'لغة الدعوة','org.status':'الحالة',
+ 'org.st.verified':'موثّق','org.st.pending':'بانتظار التحقق','org.st.bounced':'تعذّر التسليم','org.resend':'إعادة الإرسال','org.resent':'أُعيد الإرسال {inl}.','org.langSaved':'تم تغيير لغة الدعوة.',
+ 'st.title':'الإعدادات','st.lang':'لغة التطبيق','st.langHelp':'تظهر الشاشات والرسائل وملاحظات الذكاء الاصطناعي بهذه اللغة، وتُحفظ في ملفك.','st.saved':'تم الحفظ في ملفك',
+ 'st.notes':'لغة ملاحظات الذكاء الاصطناعي','st.tz':'المنطقة الزمنية','st.digits':'الأرقام','st.digitsVal':'أرقام غربية (0–9)',
+ 'bd.title':'فحص النص المختلط','bd.sub':'تحتفظ الأسماء والمعرّفات وعناوين البريد والروابط باتجاهها داخل الجمل.','bd.email':'البريد الإلكتروني','bd.url':'رابط صفحتك',
+ 'common.or':'أو'
+}};
+/* note: ar has no 'ol.b2' on purpose: the block was written in English only (F8 per-block versions) */
+
+/* ---------------- mock data ---------------- */
+const USERS0={
+ mentee:{key:'mentee',name:'مريم الهاشمي',first:'مريم',init:'م',lang:'ar',profileLang:'ar',gender:'f',email:'maryam.h@alnoor.ac.ae',handle:'@maryam.h',tz:'Asia/Dubai',av:'av-mentee'},
+ mentor:{key:'mentor',name:'Sara Khan',first:'Sara',init:'S',lang:'en',profileLang:'en',gender:'f',email:'sara.khan@alumni.alnoor.ac.ae',handle:'@sara.pm',tz:'Europe/London',av:'av-mentor'},
+ org:{key:'org',name:'نورة الفلاسي',first:'نورة',init:'ن',lang:'ar',profileLang:'ar',gender:'f',email:'nora.f@alnoor.ac.ae',handle:'@nora.f',tz:'Asia/Dubai',av:'av-org'}
+};
+const TZ={
+ 'Asia/Dubai':{off:4,en:'Dubai (GST, UTC+4)',ar:'دبي ({GST}، {UTC+4})',runEn:'GST',runAr:'بتوقيت دبي'},
+ 'Asia/Riyadh':{off:3,en:'Riyadh (AST, UTC+3)',ar:'الرياض ({AST}، {UTC+3})',runEn:'AST',runAr:'بتوقيت الرياض'},
+ 'Europe/London':{off:0,en:'London (GMT, UTC+0)',ar:'لندن ({GMT}، {UTC+0})',runEn:'GMT',runAr:'بتوقيت لندن'}
+};
+const U=(d,h,m)=>Date.UTC(2026,11,d,h,m||0);
+const TODAY=U(6,15,0); // Sunday 6 Dec 2026, 7:00 pm in Dubai
+const SLOTS=[U(7,13),U(7,14),U(8,13),U(8,14),U(8,15),U(9,14),U(10,15),U(10,20,30)];
+const ACTIVE_NEXT=U(8,14); // Tue 8 Dec, 6:00 pm Dubai
+const PAST_SESSION=U(1,14);
+const STEPS=[
+ {id:'s1',owner:'mentee',due:[2026,11,13],ar:'اكتبي دراسة حالة من صفحة واحدة عن تطبيق الجامعة',arOther:'كتابة دراسة حالة من صفحة واحدة عن تطبيق الجامعة',en:'Write a one-page case study of the campus app',enOther:'Write a one-page case study of the campus app'},
+ {id:'s2',owner:'mentee',due:[2026,11,20],ar:'قدّمي على 3 فرص تدريب في إدارة المنتجات',arOther:'التقديم على 3 فرص تدريب في إدارة المنتجات',en:'Apply to 3 product internships',enOther:'Apply to 3 product internships'},
+ {id:'s3',owner:'mentor',due:[2026,11,10],ar:'أرسلي مثالين على دراسات حالة',arOther:'إرسال مثالين على دراسات حالة',en:'Send Maryam two example case studies',enOther:'Send two example case studies'}
+];
+const NOTES={
+ ar:{
+  summaryMentee:'تريدين الحصول على تدريب في إدارة المنتجات قبل أبريل. اتفقتِ مع {Sara} على تحويل مشروع تطبيق الجامعة إلى دراسة حالة من صفحة واحدة قبل التقديم. ستتقدمين إلى 3 شركات قبل 20 ديسمبر.',
+  summaryMentor:'تريد مريم الحصول على تدريب في إدارة المنتجات قبل أبريل. اتفقتما على أن تحوّل مشروع تطبيق الجامعة إلى دراسة حالة من صفحة واحدة قبل التقديم. ستتقدم إلى 3 شركات قبل 20 ديسمبر.',
+  decisions:[{id:'d1',t:'تبدأ طلبات التقديم بدراسة الحالة، لا بالسيرة الذاتية.'},{id:'d2',t:'التركيز أولًا على شركات التقنية في دبي.'}],
+  questions:[{id:'o1',t:'هل تقبل الشركات دراسة حالة من مشروع جامعي؟'}]
+ },
+ en:{
+  summaryMentee:'You want a product internship by April. You and {Sara} agreed you will turn your campus app project into a one-page case study before you apply. You will apply to 3 companies by 20 December.',
+  summaryMentor:'Maryam wants a product internship by April. You agreed she will turn her campus app project into a one-page case study before she applies. She will apply to 3 companies by 20 December.',
+  decisions:[{id:'d1',t:'Lead applications with the case study, not the CV.'},{id:'d2',t:'Focus on tech companies in Dubai first.'}],
+  questions:[{id:'o1',t:'Do companies accept a case study from a university project?'}]
+ }
+};
+const QUOTES=[
+ {id:'q1',speaker:'mentor',lang:'en',q:'Hiring managers read the first ten lines. Make them count.',gloss:{ar:'يقرأ مسؤولو التوظيف أول عشرة أسطر فقط. اجعليها مؤثرة.'}},
+ {id:'q2',speaker:'mentee',lang:'ar',q:'أخاف أن أبدو بلا خبرة لأنني لم أتدرّب من قبل.',gloss:{en:'I am afraid I will look inexperienced because I have not interned before.'}}
+];
+const TRANSCRIPT=`[00:02] Sara: So tell me where you are with applications.
+[00:05] مريم: قدّمت على شركتين فقط، ولم يردّ أحد.
+[00:09] Sara: OK. What is on the first page of your CV?
+[00:12] مريم: الدراسة والمشروع، يعني the campus app.
+[00:20] Sara: Hiring managers read the first ten lines. Make them count.
+[00:31] مريم: أخاف أن أبدو بلا خبرة لأنني لم أتدرّب من قبل.
+[00:40] Sara: Then lead with the case study. One page, by Sunday the thirteenth.`;
+const INVITES0=[
+ {name:'مريم الهاشمي',email:'maryam.h@alnoor.ac.ae',lang:'ar',st:'verified'},
+ {name:'Omar Haddad',email:'omar.haddad@alnoor.ac.ae',lang:'en',st:'pending'},
+ {name:'حمد السويدي',email:'hamad.s@alumni.alnoor.ac.ae',lang:'ar',st:'bounced'},
+ {name:'Sara Khan',email:'sara.khan@alumni.alnoor.ac.ae',lang:'en',st:'verified'},
+ {name:'فاطمة النعيمي',email:'fatima.n@alnoor.ac.ae',lang:'ar',st:'pending'}
+];
+const clone=o=>JSON.parse(JSON.stringify(o));
+function fresh(){return{role:'mentee',screen:'home',users:clone(USERS0),browserLang:'ar',phase:'active',booked:null,selDay:null,selSlot:null,bookTz:null,
+ publish:'both',notesLang:{mentee:'same',mentor:'same'},renderedFor:{},writing:false,guardFail:false,confirmed:{mentee:false,mentor:false},
+ stepDone:{s1:false,s2:false,s3:false},missing:[],missingLog:[],isolation:true,emailTab:'digest',emailTo:'mentee',invites:clone(INVITES0),
+ events:[],flow:null,instr:'',transcript:TRANSCRIPT,flash:false,copied:false}}
+let S=fresh();
+
+/* ---------------- helpers ---------------- */
+const me=()=>S.users[S.role];
+const L=()=>me().lang;
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function bdi(text,dir){ if(!S.isolationOverride && S.isolation===false && S.screen==='bidi') return esc(text); return '<bdi'+(dir?' dir="'+dir+'"':'')+'>'+esc(text)+'</bdi>'}
+function fill(s,v){ s=s.replace(/\{([A-Za-z][A-Za-z +0-9.]*)\}/g,(m,k)=>{ if(v&&k in v) return v[k]; return bdi(k,'ltr'); }); return s; }
+function t(key,v){
+ const lang=L();
+ if(lang==='ar' && (S.missing.includes(key) || !(key in STR.ar))){
+   if(!S.missingLog.includes(key)){S.missingLog.push(key);logEvent('i18n_missing_string',{key:key,screen:S.screen});}
+   return '<bdi dir="ltr" lang="en" class="fallback" title="Missing Arabic string: '+key+' (shown in English)">'+fill(STR.en[key]||'',v)+'</bdi>';
+ }
+ return fill(STR[lang][key]!=null?STR[lang][key]:(STR.en[key]||''),v);
+}
+function tl(lang,key,v){const keep=me().lang; me().lang=lang; const r=t(key,v); me().lang=keep; return r;}
+const WD={en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ar:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']};
+const MO={en:['January','February','March','April','May','June','July','August','September','October','November','December'],ar:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']};
+function loc(ms,tz){return new Date(ms+TZ[tz].off*3600000)}
+function fDate(ms,tz,lang){const d=loc(ms,tz);return WD[lang][d.getUTCDay()]+' '+d.getUTCDate()+' '+MO[lang][d.getUTCMonth()]}
+function fTime(ms,tz,lang){const d=loc(ms,tz);const h=d.getUTCHours(),m=d.getUTCMinutes();const h12=h%12||12;const mm=(m<10?'0':'')+m;return lang==='ar'?h12+':'+mm+' '+(h<12?'ص':'م'):h12+':'+mm+' '+(h<12?'am':'pm')}
+function fDay(arr,lang){const d=new Date(Date.UTC(arr[0],arr[1],arr[2],12));return WD[lang][d.getUTCDay()]+' '+d.getUTCDate()+' '+MO[lang][d.getUTCMonth()]}
+function dayKey(ms,tz){const d=loc(ms,tz);return d.getUTCFullYear()+'-'+d.getUTCMonth()+'-'+d.getUTCDate()}
+function tzLabel(tz,lang){return lang==='ar'?fill(TZ[tz].ar):esc(TZ[tz].en)}
+function tzRun(tz,lang){return lang==='ar'?TZ[tz].runAr:TZ[tz].runEn}
+function myTz(){return S.role==='mentee'&&S.bookTz?S.bookTz:me().tz}
+function nextSession(){return S.booked!=null?S.booked:(S.phase==='active'?ACTIVE_NEXT:null)}
+function name(u){return bdi(S.users[u].name)}
+function logEvent(n,d){S.events.unshift({n:n,d:d||{}});S.events=S.events.slice(0,12)}
+let toastTimer=null;
+function toast(html){const h=document.getElementById('toastHost');h.innerHTML='<div class="toast" role="status" lang="'+L()+'" dir="'+(L()==='ar'?'rtl':'ltr')+'">'+html+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{h.innerHTML=''},3200)}
+function notesLangOf(role){const c=S.notesLang[role];return c==='same'?S.users[role].lang:c}
+
+/* ---------------- flows ---------------- */
+const FLOWS=[
+ {n:1,name:'Mentee: pick Arabic on the first visit and keep it',start(){S.role='mentee';S.users.mentee.profileLang=null;S.users.mentee.lang='ar';S.screen='picker';S.phase='new';},
+  instr:'Arabic is preselected from the browser. Press متابعة. Then press "Open on a second device" in the reviewer strip on Home.'},
+ {n:2,name:'Mentee: open Sara’s OneLink in Arabic',start(){S.role='mentee';S.screen='onelink';S.phase='new';},
+  instr:'Read the page in Arabic. In the reviewer strip, set "Sara published in" to English only, then Arabic only, then Both. Try "Copy link".'},
+ {n:3,name:'Mentee: book a free intro in Arabic with the right time zone',start(){S.role='mentee';S.screen='booking';S.phase='new';},
+  instr:'Pick الثلاثاء 8 ديسمبر, then 6:00 م. Change the time zone to London and back. Check Friday 12:30 ص (after midnight). Press تأكيد الحجز.'},
+ {n:4,name:'Mentee: read the Arabic dashboard',start(){S.role='mentee';S.screen='home';S.phase='active';},
+  instr:'Tick a step. Check the streak and progress fill from the right. Then press "Show empty state" in the reviewer strip.'},
+ {n:5,name:'Mentee: read Arabic AI notes and the digest email',start(){S.role='mentee';S.screen='notes';S.phase='active';},
+  instr:'Read the notes. Press "Simulate: model answers in English", then طلب نسخة عربية. Press تأكيد الملاحظات, then معاينة الملخص اليومي.'},
+ {n:6,name:'Edge: mixed-language session, each reader gets notes in their language',start(){S.role='mentee';S.screen='notes';S.phase='active';},
+  instr:'Compare Maryam’s Arabic notes with Sara’s: press "View as Sara" in the reviewer strip. Same steps, owners and dates; quotes stay as spoken. Open the transcript and edit a line.'},
+ {n:7,name:'Edge: a string is missing in Arabic',start(){S.role='mentee';S.screen='home';S.phase='active';S.missing=['home.streakHint'];},
+  instr:'Find the streak hint: it shows in English, isolated, with a dashed outline. Open "Under the hood" to see the logged key. No raw key appears.'},
+ {n:8,name:'Edge: Latin handle and email inside Arabic sentences',start(){S.role='mentee';S.screen='bidi';S.phase='active';},
+  instr:'Press "Isolation off" to see what breaks without <bdi>, then "Isolation on". Switch the language to English to see Arabic names inside English.'},
+ {n:9,name:'Org admin: run the dashboard and invites in Arabic',start(){S.role='org';S.screen='org';},
+  instr:'Change Omar Haddad’s invite language to العربية. Press إعادة الإرسال on the bounced row. Then switch the language to English.'},
+ {n:10,name:'Mentor: change app and notes language in Settings',start(){S.role='mentor';S.screen='settings';S.phase='active';},
+  instr:'Switch the app language to العربية and back. Set AI notes language to Arabic, then open Session notes.'}
+];
+function runFlow(i){const f=FLOWS[i];S=fresh();f.start();S.flow=f.n;S.instr='Flow '+f.n+': '+f.instr;logEvent('flow_reset',{flow:f.n});render();window.scrollTo(0,0)}
+
+/* ---------------- language switching ---------------- */
+function setLang(lang,source){const u=me();const was=u.lang;u.lang=lang;
+ if(u.profileLang!==null||source!=='picker'){u.profileLang=lang}
+ logEvent(was===lang?'language_selected':'language_changed',{from:was,to:lang,source:source,role:S.role});
+ render(); if(source!=='picker'&&source!=='flow') toast(t('toast.saved',{lang:t('lang.'+lang)}));}
+
+/* ---------------- render ---------------- */
+function navItems(){
+ if(S.role==='mentee') return [['home','home','nav.home'],['onelink','user','nav.find'],['notes','file','nav.notes'],['email','mail','nav.email'],['settings','gear','nav.settings'],['bidi','text','nav.bidi']];
+ if(S.role==='mentor') return [['notes','file','nav.notes'],['onelink','user','nav.myonelink'],['email','mail','nav.email'],['settings','gear','nav.settings'],['bidi','text','nav.bidi']];
+ return [['org','org','nav.org'],['email','mail','nav.email'],['settings','gear','nav.settings'],['bidi','text','nav.bidi']];
+}
+function render(){
+ const lang=L(),dir=lang==='ar'?'rtl':'ltr';
+ const showLang=S.flash?'en':lang, showDir=S.flash?'ltr':dir;
+ document.documentElement.lang=showLang;document.documentElement.dir=showDir;
+ document.getElementById('flowList').innerHTML=FLOWS.map((f,i)=>'<button data-flow="'+i+'" class="'+(S.flow===f.n?'on':'')+'"><b>Flow '+f.n+'</b>'+esc(f.name)+'</button>').join('');
+ document.getElementById('instr').textContent=S.instr;
+ const shell=document.getElementById('shell');
+ if(S.screen==='picker'){shell.innerHTML='<div class="main" style="grid-column:1/-1">'+screenPicker()+'</div>';renderHood();return;}
+ const items=navItems();
+ const u=me();
+ const nav=items.map(([k,i,lab])=>'<a href="#" data-go="'+k+'" class="'+(S.screen===k?'on':'')+'"'+(S.screen===k?' aria-current="page"':'')+'>'+ico(i)+'<span>'+t(lab)+'</span></a>').join('');
+ const roleCls=S.role==='mentee'?'lime':(S.role==='mentor'?'sky':'');
+ shell.innerHTML=
+  '<nav class="side" aria-label="'+(lang==='ar'?'القائمة الرئيسية':'Main menu')+'"><div class="brand">'+LOGO+'<span lang="en">mentorshape</span></div>'+nav+'</nav>'+
+  '<div class="main"><header class="top"><span class="brand-m">'+LOGO+'</span><span class="spacer"></span>'+
+  '<div class="seg" role="group" aria-label="'+(lang==='ar'?'اللغة':'Language')+'">'+ico('globe')+
+  '<button data-lang="en" lang="en" class="'+(lang==='en'?'on':'')+'" aria-pressed="'+(lang==='en')+'">English</button>'+
+  '<button data-lang="ar" lang="ar" class="'+(lang==='ar'?'on':'')+'" aria-pressed="'+(lang==='ar')+'">العربية</button></div>'+
+  '<div class="who"><span class="avatar '+u.av+'">'+esc(u.init)+'</span><span class="roletag '+roleCls+'" style="'+(roleCls?'':'background:var(--s200)')+'">'+t('role.'+S.role+'.f')+'</span></div></header>'+
+  '<main class="content" id="content">'+screen()+'</main>'+
+  '<nav class="bottom" aria-label="'+(lang==='ar'?'التنقل':'Navigation')+'">'+nav+'</nav></div>';
+ renderHood();
+}
+function screen(){switch(S.screen){case'home':return screenHome();case'onelink':return screenOneLink();case'booking':return screenBooking();case'notes':return screenNotes();case'email':return screenEmail();case'org':return screenOrg();case'settings':return screenSettings();case'bidi':return screenBidi();}return''}
+function revctl(label,buttons){return '<div class="revctl"><b>Reviewer</b>'+(label?'<span>'+label+'</span>':'')+buttons+'</div>'}
+function rbtn(act,label,on){return '<button data-act="'+act+'" class="'+(on?'on':'')+'">'+label+'</button>'}
+
+/* picker */
+function screenPicker(){
+ const u=me();const sel=u.lang;
+ const opt=(l,big,sub)=>'<button class="pickopt '+(sel===l?'on':'')+'" data-pick="'+l+'" lang="'+l+'" dir="'+(l==='ar'?'rtl':'ltr')+'" aria-pressed="'+(sel===l)+'"><span><span class="big">'+big+'</span><br><span class="body-s">'+sub+'</span></span>'+(sel===l?ico('check'):'')+'</button>';
+ return '<div style="max-width:520px;margin:32px auto;padding:16px" class="stack">'+
+  '<div class="row" style="justify-content:center">'+LOGO+'<b lang="en">mentorshape</b></div>'+
+  '<div class="card stack" style="text-align:center"><p class="display-m" lang="ar" dir="rtl">اختر لغتك</p><p class="title muted" lang="en" dir="ltr" style="font-weight:500">Choose your language</p>'+
+  '<p class="body-s" lang="'+sel+'">'+t('picker.sub')+'</p></div>'+
+  opt('ar','العربية',(S.browserLang==='ar'?'لغة متصفحك · ':'')+'من اليمين إلى اليسار')+
+  opt('en','English',(S.browserLang==='en'?'Your browser language · ':'')+'Left to right')+
+  '<button class="btn ember full" data-act="pickContinue">'+t('picker.continue')+'</button></div>';
+}
+/* home */
+function screenHome(){
+ const lang=L(),u=me(),tz=myTz();
+ const ns=nextSession();
+ let h='';
+ h+=revctl('', rbtn('secondDevice','Open on a second device')+rbtn('todayFlash','Compare: today’s code (flash)')+rbtn('toggleEmpty',S.phase==='new'&&S.booked==null?'Show filled state':'Show empty state'));
+ h+='<div class="stack"><div><p class="eyebrow">'+t('home.today',{date:fDate(TODAY,tz,lang)})+'</p><h1 class="display-m">'+t('home.greeting',{name:bdi(u.first)})+'</h1></div>';
+ h+='<div class="grid g2">';
+ if(ns!=null){
+  h+='<section class="card sky stack" aria-labelledby="nx"><div class="row between"><span class="eyebrow" id="nx" style="color:var(--on-tint)">'+t('home.next')+'</span>'+ico('video')+'</div>'+
+   '<p class="title">'+t('home.with',{name:name('mentor')})+'</p>'+
+   '<p class="row">'+ico('clock')+'<span>'+fDate(ns,tz,lang)+' · <span class="mono" style="font-size:14px">'+fTime(ns,tz,lang)+'</span> '+esc(tzRun(tz,lang))+'</span></p>'+
+   '<a class="btn primary" href="#" data-act="noop">'+t('home.join')+'</a></section>';
+ } else {
+  h+='<section class="card empty stack"><p class="title">'+t('home.emptyTitle')+'</p><p class="muted">'+t('home.emptyBody')+'</p><a href="#" class="btn ember" data-go="onelink">'+t('home.emptyCta')+'</a></section>';
+ }
+ const done=Object.values(S.stepDone).filter(Boolean).length;
+ const ms=2+(S.stepDone.s1?1:0);
+ h+='<section class="card lime stack"><div class="row between"><span class="eyebrow" style="color:var(--on-tint)">'+t('home.goal')+'</span>'+ico('target')+'</div>'+
+  '<p class="title" lang="ar" dir="auto"><bdi>الحصول على تدريب في إدارة المنتجات قبل أبريل</bdi></p>'+
+  '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+ms+'"><i style="width:'+(ms*20)+'%"></i></div>'+
+  '<p class="body-s" style="color:var(--on-tint)">'+t('home.milestones',{n:'<span class="mono">'+ms+'</span>',m:'<span class="mono">5</span>'})+'</p></section>';
+ h+='</div><div class="grid g2">';
+ if(S.phase==='active'){
+  h+='<section class="card"><h2 class="title" style="margin-bottom:8px">'+t('home.steps')+'</h2><ul class="list">'+STEPS.filter(s=>s.owner==='mentee').map(s=>stepRow(s,'mentee')).join('')+'</ul></section>';
+ } else {
+  h+='<section class="card empty"><p class="muted">'+t('home.noSteps')+'</p></section>';
+ }
+ const weeks=[1,1,1,1,0,0];
+ h+='<section class="card stack"><div class="row between"><h2 class="title">'+ico('flame')+' '+t('home.streak',{n:'<span class="mono" style="font-size:20px">4</span>'})+'</h2></div>'+
+  '<div class="weeks" aria-label="weeks">'+weeks.map((w,i)=>'<span class="'+(i===4?'now':(w?'done':''))+'">'+t('home.weekShort',{n:String(i+1)})+'</span>').join('')+'</div>'+
+  '<p class="body-s">'+t('home.streakHint')+'</p></section>';
+ h+='</div>';
+ if(S.phase==='active') h+='<section class="card blush stack"><div class="row between"><span class="eyebrow" style="color:var(--on-tint)">'+t('home.latest')+'</span><span class="badge-ai">'+ico('sparkle')+'<span lang="en">mentorshape AI</span></span></div><p>'+t('home.latestBody')+'</p><a href="#" class="btn sm" data-go="notes">'+t('home.openNotes')+' '+ico('chev',true)+'</a></section>';
+ h+='</div>';
+ return h;
+}
+function stepRow(s,reader){
+ const lang=notesLangOf(reader)===L()?L():L();
+ const own=s.owner===reader;
+ const txt=lang==='ar'?(own?s.ar:s.arOther):(own?s.en:s.enOther);
+ const on=S.stepDone[s.id];
+ const owner=s.owner==='mentee'?name('mentee'):name('mentor');
+ return '<li><button class="cb '+(on?'on':'')+'" data-step="'+s.id+'" aria-pressed="'+on+'" aria-label="'+esc(txt)+'">'+(on?ico('check'):'')+'</button><div style="flex:1"><div class="'+(on?'done-t':'')+'">'+txt+'</div><div class="body-s">'+owner+' · '+t('home.due',{date:fDay(s.due,L())})+'</div></div></li>';
+}
+/* onelink */
+function screenOneLink(){
+ const visitor=L();
+ const pub=S.publish;
+ const pageLang=pub==='both'?visitor:pub;
+ const pd=pageLang==='ar'?'rtl':'ltr';
+ const tp=(k,v)=>tl(pageLang,k,v);
+ let h='';
+ if(S.role==='mentee') h+=revctl('Sara published in:', rbtn('pub:en','English only',pub==='en')+rbtn('pub:ar','Arabic only',pub==='ar')+rbtn('pub:both','Both',pub==='both'));
+ else h+='<div class="card row" style="margin-bottom:16px"><span class="label">'+t('ol.publishIn')+'</span><div class="seg">'+
+   ['en','ar','both'].map(p=>'<button data-act="pub:'+p+'" class="'+(pub===p?'on':'')+'">'+(p==='both'?t('ol.both'):(p==='en'?'English':'العربية'))+'</button>').join('')+'</div></div>';
+ h+='<div class="onelink stack" lang="'+pageLang+'" dir="'+pd+'">';
+ if(pageLang!==visitor){h+='<p class="chip" lang="'+visitor+'" dir="'+(visitor==='ar'?'rtl':'ltr')+'">'+ico('globe')+' '+t(pageLang==='en'?'ol.onlyEn':'ol.onlyAr')+'</p>';}
+ else if(pub==='both'&&S.role==='mentee'){h+='<p class="body-s">'+t('ol.because')+'</p>';}
+ h+='<section class="cover">'+ARCH+'<div style="position:relative" class="stack"><span class="avatar av-mentor" style="width:64px;height:64px;font-size:24px">S</span>'+
+  '<div><p class="eyebrow" style="color:var(--sky)">'+tp('ol.role')+'</p><h1 class="display-m">'+bdi('Sara Khan')+'</h1></div>'+
+  '<p class="row"><span class="chip" style="background:var(--midnight-700);color:var(--on-midnight)">'+ico('check')+' '+tp('ol.aff')+'</span></p></div></section>';
+ h+='<p class="body-l">'+tp('ol.bio')+'</p><p class="body-s">'+tp('ol.loc')+'</p>';
+ h+='<div class="linkcard"><span class="row">'+ico('link')+'<bdi dir="ltr" class="mono" style="font-size:14px">mentorshape.com/sara</bdi></span><button class="btn sm" data-act="copy">'+ico('copy')+(S.copied?tp('ol.copied'):tp('ol.copy'))+'</button></div>';
+ h+='<h2 class="title">'+tp('ol.offers')+'</h2>';
+ h+='<div class="card sky offer"><div><p class="label">'+tp('ol.o1')+'</p><p class="body-s" style="color:var(--on-tint)">'+tp('ol.o1m')+'</p></div><span class="price" style="color:var(--on-tint)">'+tp('ol.free')+'</span></div>';
+ h+='<div class="card offer"><div><p class="label">'+tp('ol.o2')+'</p><p class="body-s">'+tp('ol.o2m')+'</p></div><bdi dir="ltr" class="price">AED 350</bdi></div>';
+ h+='<h2 class="title">'+tp('ol.links')+'</h2>';
+ h+='<a href="#" class="linkcard" data-act="noop" style="text-decoration:none;color:inherit"><span>'+tp('ol.b1')+'</span>'+ico('chev',true)+'</a>';
+ // block written in English only: on an Arabic page it shows its one version, isolated, with a tag
+ if(pageLang==='ar') h+='<a href="#" class="linkcard" data-act="noop" style="text-decoration:none;color:inherit"><span><bdi lang="en" dir="ltr">My PM reading list</bdi> <span class="chip" style="margin-inline-start:6px">'+tp('ol.inEn')+'</span></span>'+ico('chev',true)+'</a>';
+ else h+='<a href="#" class="linkcard" data-act="noop" style="text-decoration:none;color:inherit"><span>'+STR.en['ol.b2']+'</span>'+ico('chev',true)+'</a>';
+ h+='<a href="#" class="btn ember full" data-go="booking">'+tp('ol.book',{name:bdi('Sara')})+'</a>';
+ if(pub==='both') h+='<footer class="row" style="justify-content:center;padding:12px 0"><span class="body-s">'+tp('ol.pageLang')+':</span><button class="btn sm '+(visitor==='en'?'primary':'')+'" data-lang="en" lang="en">English</button><button class="btn sm '+(visitor==='ar'?'primary':'')+'" data-lang="ar" lang="ar">العربية</button></footer>';
+ h+='</div>';
+ return h;
+}
+/* booking */
+function screenBooking(){
+ const lang=L(),tz=myTz();
+ if(S.booked!=null){
+  const b=S.booked;
+  return '<div class="stack" style="max-width:560px"><div class="card stack" style="text-align:center"><p class="title ok">'+ico('check')+' '+t('bk.done')+'</p>'+
+   '<p class="title">'+t('bk.title',{name:name('mentor')})+'</p><p>'+fDate(b,tz,lang)+' · <span class="mono" style="font-size:14px">'+fTime(b,tz,lang)+'</span> '+esc(tzRun(tz,lang))+'</p>'+
+   '<p class="muted">'+t('bk.doneBody',{l1:t(lang==='ar'?'bk.inAr':'bk.inEn'),l2:t('bk.inEn'),email:bdi(me().email,'ltr'),name:bdi('Sara')})+'</p>'+
+   '<div class="row" style="justify-content:center"><a href="#" class="btn" data-act="previewReminder">'+ico('mail')+t('bk.preview')+'</a><a href="#" class="btn primary" data-go="home">'+t('bk.home')+'</a></div></div></div>';
+ }
+ const days={};SLOTS.forEach(s=>{const k=dayKey(s,tz);(days[k]=days[k]||[]).push(s)});
+ const keys=Object.keys(days);
+ let h='<div class="stack" style="max-width:720px"><a href="#" class="btn sm" data-go="onelink">'+ico('back',true)+t('bk.back')+'</a>';
+ h+='<div><h1 class="display-m">'+t('bk.title',{name:name('mentor')})+'</h1><p class="muted">'+t('bk.meta')+'</p></div>';
+ h+='<div class="card row between"><span class="row">'+ico('globe')+'<span><span class="body-s">'+t('bk.tz')+'</span><br><b>'+tzLabel(tz,lang)+'</b></span></span>'+
+  '<select class="input" style="width:auto" data-sel="tz" aria-label="'+(lang==='ar'?'المنطقة الزمنية':'Time zone')+'">'+Object.keys(TZ).map(z=>'<option value="'+z+'" '+(z===tz?'selected':'')+'>'+(lang==='ar'?TZ[z].ar.replace(/[{}]/g,''):TZ[z].en)+'</option>').join('')+'</select></div>';
+ h+='<h2 class="label">'+t('bk.pickDay')+'</h2><div class="row">'+keys.map(k=>{const s0=days[k][0];return '<button class="day '+(S.selDay===k?'on':'')+'" data-day="'+k+'"><b>'+WD[lang][loc(s0,tz).getUTCDay()]+'</b><small>'+loc(s0,tz).getUTCDate()+' '+MO[lang][loc(s0,tz).getUTCMonth()]+'</small></button>'}).join('')+'</div>';
+ if(S.selDay&&days[S.selDay]){
+  h+='<h2 class="label">'+t('bk.pickTime')+'</h2><div class="row">'+days[S.selDay].map(s=>'<button class="slot '+(S.selSlot===s?'on':'')+'" data-slot="'+s+'" dir="ltr">'+bdi(fTime(s,tz,lang))+'</button>').join('')+'</div>';
+ } else if(S.selDay){h+='<p class="muted">'+t('bk.noSlots')+'</p>';}
+ if(S.selSlot!=null){
+  const hr=loc(S.selSlot,tz).getUTCHours();
+  if(hr<6) h+='<p class="warn row">'+ico('warn')+t('bk.night')+'</p>';
+  h+='<p class="body-s">'+t('bk.mentorTime',{time:bdi(fTime(S.selSlot,'Europe/London',lang)),name:bdi('Sara')})+'</p>';
+ }
+ h+='<button class="btn ember" data-act="confirmBooking" '+(S.selSlot==null?'disabled':'')+'>'+t('bk.confirm')+'</button>';
+ if(S.selSlot==null) h+='<p class="body-s">'+t('bk.need')+'</p>';
+ h+='</div>';return h;
+}
+/* notes */
+function screenNotes(){
+ const lang=L(),reader=S.role==='mentor'?'mentor':'mentee';
+ if(S.phase!=='active') return '<div class="empty card"><p class="title">'+t('nt.emptyTitle')+'</p><p class="muted">'+t('nt.emptyBody')+'</p></div>';
+ const nl=notesLangOf(reader);
+ const canonical=notesLangOf('mentee');
+ const other=reader==='mentee'?'mentor':'mentee';
+ let h=revctl('', rbtn('viewMentee','View as Maryam',reader==='mentee')+rbtn('viewMentor','View as Sara',reader==='mentor')+rbtn('guardFail','Simulate: model answers in '+(nl==='ar'?'English':'Arabic'),S.guardFail));
+ h+='<div class="stack" style="max-width:820px"><div><p class="eyebrow">'+t('nt.title',{date:fDate(PAST_SESSION,me().tz,lang)})+'</p><h1 class="display-m">'+tl(nl,'nt.topic')+'</h1><p class="muted">'+t('nt.with',{name:name(other)})+'</p></div>';
+ h+='<div class="card row between"><label class="label" for="nl">'+t('nt.lang')+'</label><select class="input" style="width:auto" id="nl" data-sel="notesLang">'+
+  ['same','ar','en'].map(v=>'<option value="'+v+'" '+(S.notesLang[reader]===v?'selected':'')+'>'+(v==='same'?t('nt.same',{lang:lang==='ar'?'العربية':'English'}).replace(/<[^>]+>/g,''):(v==='ar'?'العربية':'English'))+'</option>').join('')+'</select></div>';
+ if(S.writing){return h+'<div class="card blush"><p>'+ico('sparkle')+' '+t('nt.writing',{lang:lang==='ar'?(nl==='ar'?'العربية':'الإنجليزية'):(nl==='ar'?'Arabic':'English')})+'</p><div class="skel" style="width:90%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:80%"></div></div></div>';}
+ const shownLang=S.guardFail?(nl==='ar'?'en':'ar'):nl;
+ const sd=shownLang==='ar'?'rtl':'ltr';
+ const N=NOTES[shownLang];
+ h+='<section class="card blush stack" lang="'+shownLang+'" dir="'+sd+'">';
+ h+='<div class="row between"><span class="badge-ai">'+ico('sparkle')+tl(shownLang,'nt.by')+'</span>';
+ if(S.guardFail) h+='<span class="chip warn" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">'+ico('warn')+(nl==='ar'?tl('ar','nt.fail'):'These notes came back in Arabic.')+'</span>';
+ else h+='<span class="chip ok" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">'+ico('check')+t('nt.ok')+'</span>';
+ h+='</div>';
+ if(S.guardFail) h+='<div lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><button class="btn sm primary" data-act="askLang">'+(nl==='ar'?tl('ar','nt.ask'):t('nt.ask'))+'</button></div>';
+ if(nl!==canonical && !S.guardFail) h+='<p class="body-s" style="color:var(--on-tint)">'+tl(nl,'nt.rendered',{src:nl==='ar'?(canonical==='en'?'الإنجليزية':'العربية'):(canonical==='ar'?'Arabic':'English')})+'</p>';
+ h+='<h2 class="label">'+tl(shownLang,'nt.summary')+'</h2><p class="body-l">'+fill(reader==='mentee'?N.summaryMentee:N.summaryMentor,{Sara:bdi('Sara')})+'</p>';
+ h+='<h2 class="label">'+tl(shownLang,'nt.decisions')+'</h2><ul class="list">'+N.decisions.map(d=>'<li>'+ico('check')+'<span>'+d.t+'</span></li>').join('')+'</ul>';
+ h+='<h2 class="label">'+tl(shownLang,'nt.steps')+'</h2><ul class="list">'+STEPS.map(s=>{const own=s.owner===reader;const tx=shownLang==='ar'?(own?s.ar:s.arOther):(own?s.en:s.enOther);return '<li><span class="mono chip" style="background:var(--s000)">'+s.id.toUpperCase()+'</span><div><div>'+tx+'</div><div class="body-s" style="color:var(--on-tint)">'+name(s.owner)+' · '+tl(shownLang,'nt.due',{date:fDay(s.due,shownLang)})+'</div></div></li>'}).join('')+'</ul>';
+ h+='<h2 class="label">'+tl(shownLang,'nt.quotes')+'</h2>'+QUOTES.map(q=>'<blockquote class="quote"><div>'+name(q.speaker)+':</div><bdi lang="'+q.lang+'" dir="'+(q.lang==='ar'?'rtl':'ltr')+'">“'+esc(q.q)+'”</bdi>'+(q.lang!==shownLang&&q.gloss[shownLang]?'<span class="gloss">'+tl(shownLang,'nt.gloss')+': '+esc(q.gloss[shownLang])+'</span>':'')+'</blockquote>').join('');
+ h+='<h2 class="label">'+tl(shownLang,'nt.questions')+'</h2><ul class="list">'+N.questions.map(o=>'<li>'+o.t+'</li>').join('')+'</ul>';
+ h+='</section>';
+ h+='<div class="row">';
+ if(S.confirmed[reader]) h+='<p class="ok row">'+ico('check')+t('nt.confirmed')+'</p>'; else h+='<button class="btn ember" data-act="confirmNotes">'+t('nt.confirm')+'</button>';
+ if(!S.confirmed[other]) h+='<span class="body-s">'+t('nt.waiting',{name:name(other)})+'</span>';
+ h+='<a href="#" class="btn" data-act="previewDigest">'+ico('mail')+t('nt.digest')+'</a></div>';
+ h+='<details class="card"><summary class="label">'+t('nt.transcript')+'</summary><p class="body-s">'+(lang==='ar'?'كل سطر بلغته كما قيل.':'Each line in the language it was spoken.')+'</p><textarea class="input" dir="auto" id="tr" aria-label="transcript">'+esc(S.transcript)+'</textarea><p style="margin-top:8px"><button class="btn sm" data-act="saveTranscript">'+t('nt.saveT')+'</button></p></details>';
+ h+='</div>';return h;
+}
+/* email previews */
+function screenEmail(){
+ const lang=L();
+ let h='<div class="stack"><h1 class="display-m">'+t('em.title')+'</h1>';
+ h+='<div class="seg" role="tablist">'+['digest','reminder','guardian'].map(k=>'<button role="tab" data-etab="'+k+'" class="'+(S.emailTab===k?'on':'')+'" aria-selected="'+(S.emailTab===k)+'">'+t('em.'+k)+'</button>').join('')+'</div>';
+ if(S.emailTab!=='guardian'){
+  h+='<div class="row"><span class="label">'+t('em.to')+':</span><div class="seg">'+['mentee','mentor'].map(r=>'<button data-eto="'+r+'" class="'+(S.emailTo===r?'on':'')+'">'+name(r)+' · '+(S.users[r].lang==='ar'?'العربية':'English')+'</button>').join('')+'</div></div>';
+ }
+ let note='';
+ if(S.emailTab==='digest') note='Today: <code>digestEmailTemplate</code> is English only (<code>lib/email/templates.ts:89</code>), dates formatted <code>en-US</code> (<code>:45</code>). F7 adds the Arabic version below.';
+ if(S.emailTab==='reminder') note='Today: <code>sessionReminderTemplate</code> is English only (<code>lib/email/templates.ts:192</code>) and never sent. F7 adds the Arabic version.';
+ if(S.emailTab==='guardian') note='Today: <code>guardianConsentTemplate</code> has an Arabic version (<code>:430</code>), but the route reads <code>profile.locale</code>, which does not exist, so it always sends English (<code>app/api/guardian-consent/route.ts:122</code>). F7: one email, Arabic and English.';
+ h+='<div class="revctl"><b>Reviewer</b><span>'+note+'</span></div>';
+ h+=emailBody();
+ h+='</div>';return h;
+}
+function emailBody(){
+ if(S.emailTab==='guardian'){
+  return '<div class="email"><div class="eh" dir="ltr" lang="en">From: mentorshape &lt;hello@mentorshape.com&gt; · To: <bdi>guardian.ahmed@example.ae</bdi><br>Subject: <bdi lang="ar" dir="rtl">مطلوب موافقة ولي الأمر</bdi> · Parental consent required</div>'+
+  '<div class="eb" lang="ar" dir="rtl"><h2>مطلوب موافقة ولي الأمر</h2><p>مرحبًا،</p><p>طلبت ابنتكم <bdi>سلمى أحمد</bdi> الانضمام إلى برنامج الإرشاد في مدرسة النور. نحتاج إلى موافقتكم قبل أن تبدأ أي جلسة.</p><p>لا يُسمح بتسجيل الجلسات للطلاب دون 18 عامًا.</p><p><a class="btn ember" href="#" data-act="noop">مراجعة الطلب والموافقة</a></p><p class="body-s">ينتهي هذا الرابط يوم الأحد 13 ديسمبر.</p></div>'+
+  '<hr style="border:0;border-top:1px solid var(--line);margin:0">'+
+  '<div class="eb" lang="en" dir="ltr"><h2>Parental consent required</h2><p>Hello,</p><p>Your daughter <bdi>سلمى أحمد</bdi> has asked to join the mentoring programme at Al Noor School. We need your consent before any session starts.</p><p>Sessions are never recorded for students under 18.</p><p><a class="btn ember" href="#" data-act="noop">Review and give consent</a></p><p class="body-s">This link expires on Sunday 13 December.</p></div></div>';
+ }
+ const r=S.emailTo,u=S.users[r],el=u.lang,ed=el==='ar'?'rtl':'ltr',tz=u.tz;const ns=nextSession();
+ const other=r==='mentee'?'mentor':'mentee';
+ if(S.emailTab==='digest'){
+  const mySteps=STEPS.filter(s=>s.owner===r);
+  if(el==='ar'){
+   return '<div class="email"><div class="eh" lang="ar" dir="rtl">من: <bdi>mentorshape</bdi> · إلى: <bdi dir="ltr">'+esc(u.email)+'</bdi><br>الموضوع: ملخصك اليومي من <bdi>mentorshape</bdi></div><div class="eb" lang="ar" dir="rtl">'+
+    '<h2>مرحبًا '+bdi(u.first)+'،</h2><p>هذا ما ينتظرك اليوم:</p><h3 class="label">خطوات قريبة الموعد</h3><ul>'+(S.phase==='active'?mySteps.map(s=>'<li>'+(s.owner===r?s.ar:s.arOther)+' · الموعد: '+fDay(s.due,'ar')+'</li>').join(''):'<li>لا خطوات بعد.</li>')+'</ul>'+
+    (ns!=null?'<h3 class="label">جلستك القادمة</h3><p>'+fDate(ns,tz,'ar')+' · '+fTime(ns,tz,'ar')+' '+TZ[tz].runAr+'، مع '+name(other)+'</p>':'')+
+    '<h3 class="label">طلبات بانتظار ردك</h3><p>لا يوجد.</p><p><a class="btn primary" href="#" data-act="noop">فتح <bdi>mentorshape</bdi></a></p><p class="body-s">تصلك هذه الرسالة لأن لديك حسابًا على <bdi>mentorshape</bdi>. <a href="#" data-act="noop">إدارة إعدادات البريد</a></p></div></div>';
+  }
+  return '<div class="email"><div class="eh" lang="en" dir="ltr">From: mentorshape · To: <bdi>'+esc(u.email)+'</bdi><br>Subject: Your daily mentorshape update</div><div class="eb" lang="en" dir="ltr">'+
+   '<h2>Hi '+bdi(u.first)+',</h2><p>Here is your day:</p><h3 class="label">Steps due soon</h3><ul>'+(S.phase==='active'?mySteps.map(s=>'<li>'+(s.owner===r?s.en:s.enOther)+' · due '+fDay(s.due,'en')+'</li>').join(''):'<li>No steps yet.</li>')+'</ul>'+
+   (ns!=null?'<h3 class="label">Your next session</h3><p>'+fDate(ns,tz,'en')+' · '+fTime(ns,tz,'en')+' '+TZ[tz].runEn+', with '+name(other)+'</p>':'')+
+   '<h3 class="label">Requests waiting for you</h3><p>None.</p><p><a class="btn primary" href="#" data-act="noop">Open mentorshape</a></p><p class="body-s">You get this because you have a mentorshape account. <a href="#" data-act="noop">Manage email preferences</a></p></div></div>';
+ }
+ const when=ns!=null?ns:ACTIVE_NEXT;
+ if(el==='ar') return '<div class="email"><div class="eh" lang="ar" dir="rtl">إلى: <bdi dir="ltr">'+esc(u.email)+'</bdi><br>الموضوع: تذكير: جلستك مع '+name(other)+' قريبًا</div><div class="eb" lang="ar" dir="rtl"><h2>جلستك القادمة مع '+name(other)+'</h2><p>'+fDate(when,tz,'ar')+' الساعة '+fTime(when,tz,'ar')+' '+TZ[tz].runAr+' ('+fill(TZ[tz].ar.replace(/^[^(]*\(/,'').replace(/\)$/,''))+')</p><p>رابط الاجتماع: <bdi dir="ltr" class="mono">meet.google.com/abc-defg-hij</bdi></p><p><a class="btn ember" href="#" data-act="noop">الانضمام إلى الجلسة</a></p></div></div>';
+ return '<div class="email"><div class="eh" lang="en" dir="ltr">To: <bdi>'+esc(u.email)+'</bdi><br>Subject: Reminder: your session with '+name(other)+' is coming up</div><div class="eb" lang="en" dir="ltr"><h2>Your next session with '+name(other)+'</h2><p>'+fDate(when,tz,'en')+' at '+fTime(when,tz,'en')+' '+TZ[tz].runEn+'</p><p>Meeting link: <bdi class="mono">meet.google.com/abc-defg-hij</bdi></p><p><a class="btn ember" href="#" data-act="noop">Join the session</a></p></div></div>';
+}
+/* org */
+function screenOrg(){
+ const lang=L();
+ const stat=(k,v,c)=>'<div class="card stat '+(c||'')+'"><span class="body-s" style="'+(c?'color:var(--on-tint)':'')+'">'+t(k)+'</span><bdi dir="ltr" class="num">'+v+'</bdi></div>';
+ let h='<div class="stack"><div><p class="eyebrow">'+t('org.uni')+'</p><h1 class="display-m">'+t('org.title')+'</h1></div>';
+ h+='<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+stat('org.verified','212')+stat('org.pairs','48','sky')+stat('org.sessions','131')+stat('org.goals','64%','lime')+'</div>';
+ h+='<p class="body-s row">'+ico('check')+t('org.privacy')+'</p>';
+ h+='<section class="card"><h2 class="title" style="margin-bottom:8px">'+t('org.invites')+'</h2><div class="tablewrap"><table><thead><tr><th>'+t('org.name')+'</th><th>'+t('org.email')+'</th><th>'+t('org.lang')+'</th><th>'+t('org.status')+'</th><th><span class="sr">actions</span></th></tr></thead><tbody>'+
+  S.invites.map((r,i)=>{const st=r.st;const ic=st==='verified'?'<span class="ok row">'+ico('check')+t('org.st.verified')+'</span>':(st==='pending'?'<span class="warn row">'+ico('clock')+t('org.st.pending')+'</span>':'<span class="bad row">'+ico('warn')+t('org.st.bounced')+'</span>');
+   return '<tr><td>'+bdi(r.name)+'</td><td><bdi dir="ltr" class="mono">'+esc(r.email)+'</bdi></td><td><select class="input" style="width:auto" data-inv="'+i+'" aria-label="'+(lang==='ar'?'لغة الدعوة':'Invite language')+'"><option value="ar" '+(r.lang==='ar'?'selected':'')+'>العربية</option><option value="en" '+(r.lang==='en'?'selected':'')+'>English</option></select></td><td>'+ic+'</td><td>'+(st==='bounced'?'<button class="btn sm" data-resend="'+i+'">'+t('org.resend')+'</button>':'')+'</td></tr>'}).join('')+
+  '</tbody></table></div></section></div>';
+ return h;
+}
+/* settings */
+function screenSettings(){
+ const lang=L(),u=me();
+ let h='<div class="stack" style="max-width:640px"><h1 class="display-m">'+t('st.title')+'</h1>';
+ h+='<section class="card stack"><div><h2 class="title">'+t('st.lang')+'</h2><p class="body-s">'+t('st.langHelp')+'</p></div>'+
+  ['ar','en'].map(l=>'<button class="pickopt '+(lang===l?'on':'')+'" data-lang="'+l+'" lang="'+l+'" dir="'+(l==='ar'?'rtl':'ltr')+'" aria-pressed="'+(lang===l)+'"><span class="big" style="font-size:18px">'+(l==='ar'?'العربية':'English')+'</span>'+(lang===l?ico('check'):'')+'</button>').join('')+
+  '<p class="ok row body-s">'+ico('check')+t('st.saved')+' · <bdi dir="ltr" class="mono">profiles.language = \''+esc(u.profileLang||'')+'\'</bdi></p></section>';
+ const reader=S.role==='mentor'?'mentor':'mentee';
+ if(S.role!=='org') h+='<section class="card row between"><label class="label" for="stn">'+t('st.notes')+'</label><select class="input" style="width:auto" id="stn" data-sel="notesLang">'+['same','ar','en'].map(v=>'<option value="'+v+'" '+(S.notesLang[reader]===v?'selected':'')+'>'+(v==='same'?t('nt.same',{lang:lang==='ar'?'العربية':'English'}).replace(/<[^>]+>/g,''):(v==='ar'?'العربية':'English'))+'</option>').join('')+'</select></section>';
+ h+='<section class="card row between"><span class="label">'+t('st.tz')+'</span><b>'+tzLabel(u.tz,lang)+'</b></section>';
+ h+='<section class="card row between"><span class="label">'+t('st.digits')+'</span><span>'+t('st.digitsVal')+'</span></section>';
+ h+='<div class="revctl"><b>Reviewer</b><span>Eastern Arabic digits are not offered (source non-goal; "as an option" is an open question). Hijri dates: open question.</span></div>';
+ h+='</div>';return h;
+}
+/* bidi */
+function screenBidi(){
+ const lang=L();
+ const iso=S.isolation;
+ const B=(x,d)=>iso?'<bdi'+(d?' dir="'+d+'"':'')+'>'+esc(x)+'</bdi>':esc(x);
+ let rows;
+ if(lang==='ar') rows=[
+  B('@sara.pm')+' - 3 جلسات هذا الشهر',
+  B('Sara Khan')+'، 2 من 5 مراحل',
+  'شارك '+B('mentorshape.com/sara','ltr')+' مع زملائك.',
+  'أرسلنا رمز التحقق إلى '+B('maryam.h@alnoor.ac.ae','ltr')+' (صالح لمدة 10 دقائق).',
+  'رمز الجلسة: '+B('MS-2048-B','ltr')+'.',
+  'سعر دورة الإرشاد 350 درهم شهريًا. '+'<bdi dir="ltr" class="price">AED 350</bdi>'
+ ]; else rows=[
+  B('مريم الهاشمي')+' - 3 sessions this month',
+  B('حمد السويدي')+': 2 of 5 milestones',
+  'Share '+B('mentorshape.com/maryam.h','ltr')+' with your mentor.',
+  'Programme: '+B('برنامج الإرشاد 2027')+' starts on Sunday 10 January.',
+  'Session code: '+B('MS-2048-B')+'.',
+  'Cycle price: <span class="price">AED 350</span> a month.'
+ ];
+ let h=revctl('', rbtn('iso:on','Isolation on (with <bdi>)',iso)+rbtn('iso:off','Isolation off (today: no <bdi> anywhere)',!iso));
+ h+='<div class="stack" style="max-width:720px"><div><h1 class="display-m">'+t('bd.title')+'</h1><p class="muted">'+t('bd.sub')+'</p></div><section class="card">'+rows.map(r=>'<div class="bidirow body-l">'+r+'</div>').join('')+'</section>';
+ h+='<section class="card stack"><label class="label" for="em">'+t('bd.email')+'</label><input class="input" id="em" type="email" dir="ltr" value="maryam.h@alnoor.ac.ae">'+
+  '<label class="label" for="ur">'+t('bd.url')+'</label><input class="input" id="ur" dir="ltr" value="mentorshape.com/maryam.h"></section></div>';
+ return h;
+}
+/* under the hood */
+function renderHood(){
+ const u=me(),lang=u.lang;
+ const reader=S.role==='mentor'?'mentor':'mentee';const nl=notesLangOf(reader);
+ const g=u.gender==='f'?'Use feminine forms when you address the reader.':(u.gender==='m'?'Use masculine forms when you address the reader.':'Avoid gendered forms of address; rephrase with a noun or an infinitive instead.');
+ document.getElementById('hood').innerHTML=
+  '<div><h4>Server render (F12)</h4><code>&lt;html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"&gt;</code><br>Source: '+(u.profileLang?'<code>profiles.language</code>':'browser language (no profile choice yet)')+'.<br>Today: <code>app/layout.tsx:55</code> always renders <code>lang="en"</code>; the client flips after mount.</div>'+
+  '<div><h4>Profile record (F1)</h4>Reader: <b>'+esc(S.role)+'</b><br><code>profiles.language = '+(u.profileLang?"'"+u.profileLang+"'":'null')+'</code><br><code>profiles.gender = \''+u.gender+'\'</code> · <code>profiles.timezone = \''+u.tz+'\'</code><br>Today: localStorage only (<code>lib/i18n/context.tsx:41</code>).</div>'+
+  '<div><h4>Language context for [A] steps (F13)</h4><code>{reader_language_name}</code> = '+(nl==='ar'?'Arabic':'English')+'<br><code>{reader_gender_rule}</code> = '+esc(g)+'<br><code>{numerals_policy}</code> = Western digits 0-9 only<br><code>{date_format_example}</code> = '+(nl==='ar'?'الثلاثاء 27 أكتوبر':'Tuesday 27 October')+'<br><code>{reader_timezone}</code> = '+esc(u.tz)+'</div>'+
+  '<div><h4>Missing Arabic strings (F15)</h4>'+(S.missingLog.length?'<ul>'+S.missingLog.map(k=>'<li><code>'+esc(k)+'</code> shown in English</li>').join('')+'</ul>':'None on screens opened so far.')+'</div>'+
+  '<div><h4>Events (N6)</h4>'+(S.events.length?'<ul>'+S.events.map(e=>'<li><code>'+esc(e.n)+'</code> '+esc(JSON.stringify(e.d))+'</li>').join('')+'</ul>':'None yet.')+'</div>';
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-flow],[data-go],[data-lang],[data-act],[data-pick],[data-step],[data-day],[data-slot],[data-etab],[data-eto],[data-resend]');
+ if(!el) return;
+ if(el.tagName==='A') e.preventDefault();
+ const d=el.dataset;
+ if(d.flow!==undefined){runFlow(+d.flow);return;}
+ if(d.go){S.screen=d.go;S.copied=false;render();return;}
+ if(d.lang){setLang(d.lang,S.screen==='onelink'?'onelink_switch':(S.screen==='settings'?'settings':'header'));return;}
+ if(d.pick){me().lang=d.pick;render();return;}
+ if(d.step){S.stepDone[d.step]=!S.stepDone[d.step];if(S.stepDone[d.step])logEvent('step_completed',{step:d.step});render();return;}
+ if(d.day){S.selDay=d.day;S.selSlot=null;render();return;}
+ if(d.slot){S.selSlot=+d.slot;render();return;}
+ if(d.etab){S.emailTab=d.etab;render();return;}
+ if(d.eto){S.emailTo=d.eto;render();return;}
+ if(d.resend!==undefined){const r=S.invites[+d.resend];r.st='pending';logEvent('invite_resent',{email:r.email,language:r.lang});render();toast(t('org.resent',{inl:t(r.lang==='ar'?'bk.inAr':'bk.inEn')}));return;}
+ const a=d.act;
+ if(a==='noop') return;
+ if(a==='pickContinue'){const u=me();const src=u.lang===S.browserLang?'browser_default':'picker';u.profileLang=u.lang;logEvent('language_selected',{to:u.lang,source:src});S.screen='home';render();toast(t('toast.saved',{lang:t('lang.'+u.lang)}));return;}
+ if(a==='secondDevice'){const u=me();document.getElementById('overlayHost').innerHTML='<div class="overlay"><div class="box"><b>Second device</b><p>Signing in as '+esc(u.name)+' on a new phone. The server reads <code>profiles.language = \''+esc(u.profileLang||'null')+'\'</code> and sends <code>&lt;html lang="'+esc(u.profileLang||'en')+'" dir="'+(u.profileLang==='ar'?'rtl':'ltr')+'"&gt;</code> in the first byte.</p><p class="body-s">No flash: the first frame is already in the saved language.</p></div></div>';
+   setTimeout(()=>{document.getElementById('overlayHost').innerHTML='';if(u.profileLang)u.lang=u.profileLang;logEvent('page_rendered',{device:'second',lang:u.lang,source:'profiles.language'});render();},1400);return;}
+ if(a==='todayFlash'){S.flash=true;render();setTimeout(()=>{S.flash=false;render();toast(L()==='ar'?'هذا ما يحدث اليوم: تظهر الصفحة بالإنجليزية لحظة ثم تنقلب.':'This is today: the page shows in English first, then flips.');},900);return;}
+ if(a==='toggleEmpty'){S.phase=S.phase==='new'&&S.booked==null?'active':'new';S.booked=null;render();return;}
+ if(a&&a.indexOf('pub:')===0){S.publish=a.slice(4);logEvent('onelink_publish_languages',{value:S.publish});render();return;}
+ if(a==='copy'){S.copied=true;render();return;}
+ if(a==='confirmBooking'){if(S.selSlot==null)return;S.booked=S.selSlot;logEvent('session_booked',{slot_utc:new Date(S.selSlot).toISOString(),tz:myTz(),invite_lang_mentee:L(),invite_lang_mentor:'en'});render();return;}
+ if(a==='previewReminder'){S.screen='email';S.emailTab='reminder';S.emailTo='mentee';render();return;}
+ if(a==='previewDigest'){S.screen='email';S.emailTab='digest';S.emailTo=S.role==='mentor'?'mentor':'mentee';render();return;}
+ if(a==='viewMentee'||a==='viewMentor'){const r=a==='viewMentee'?'mentee':'mentor';S.role=r;S.screen='notes';S.guardFail=false;
+   const nl=notesLangOf(r),can=notesLangOf('mentee');
+   if(nl!==can&&!S.renderedFor[r+nl]){S.writing=true;render();logEvent('notes_second_language_started',{reader:r,lang:nl});setTimeout(()=>{S.writing=false;S.renderedFor[r+nl]=true;logEvent('ai_language_guard_passed',{reader:r,lang:nl});render();},1200);return;}
+   render();return;}
+ if(a==='guardFail'){S.guardFail=true;const r=S.role==='mentor'?'mentor':'mentee';logEvent('ai_language_guard_retry',{reader:r});logEvent('ai_language_guard_failed',{reader:r,expected:notesLangOf(r)});render();return;}
+ if(a==='askLang'){S.guardFail=false;logEvent('ai_language_guard_passed',{after:'reader_request'});render();return;}
+ if(a==='confirmNotes'){const r=S.role==='mentor'?'mentor':'mentee';S.confirmed[r]=true;logEvent('notes_confirmed',{reader:r,lang:notesLangOf(r)});render();return;}
+ if(a==='saveTranscript'){const ta=document.getElementById('tr');if(ta)S.transcript=ta.value;logEvent('transcript_edited',{});render();toast(t('nt.savedT'));return;}
+ if(a&&a.indexOf('iso:')===0){S.isolation=a==='iso:on';render();return;}
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.sel==='tz'){S.bookTz=el.value;S.selDay=null;S.selSlot=null;render();return;}
+ if(el.dataset.sel==='notesLang'){const r=S.role==='mentor'?'mentor':'mentee';S.notesLang[r]=el.value;logEvent('notes_language_changed',{reader:r,value:el.value});
+   const nl=notesLangOf(r),can=notesLangOf('mentee');
+   if(S.screen==='notes'&&nl!==can&&!S.renderedFor[r+nl]){S.writing=true;render();setTimeout(()=>{S.writing=false;S.renderedFor[r+nl]=true;render();},1200);return;}
+   render();return;}
+ if(el.dataset.inv!==undefined){S.invites[+el.dataset.inv].lang=el.value;logEvent('invite_language_changed',{email:S.invites[+el.dataset.inv].email,to:el.value});render();toast(t('org.langSaved'));return;}
+});
+render();
+</script>
+</body>
+</html>

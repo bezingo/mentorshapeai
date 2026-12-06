@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mentorshape · Connected accounts and Meet notetaker · prototype</title>
+<style>
+:root{
+  --midnight:#1a1550;--midnight-700:#2a2470;--sky:#9dc4ff;--lime:#e2f79e;--blush:#ffdce3;--ember:#ff5122;--ember-text:#b3320b;
+  --on-tint:#1a1550;--on-ember:#1a1550;--on-midnight:#f3f3fa;--surface-100:#f3f3fa;--surface-000:#ffffff;--surface-200:#e8e8f3;
+  --ink:#1a1550;--ink-muted:#4f4c78;--ink-subtle:#64618c;--line:#dcdbea;--line-strong:#7f7ca8;--action:#1a1550;--on-action:#ffffff;
+  --focus:#c2380d;--success:#17704a;--warning:#8a5300;--danger:#bf2a1f;
+  --r-sm:8px;--r-md:12px;--r-lg:20px;--r-xl:28px;--r-pill:999px;
+  --shadow:0 1px 2px rgba(26,21,80,0.08),0 12px 32px rgba(26,21,80,0.14);
+  --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --arabic:"IBM Plex Sans Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);font-size:15px;line-height:22px;color:var(--ink);background:var(--surface-100)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.side{background:var(--midnight);color:var(--on-midnight);padding:20px 16px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px;margin-bottom:18px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:transparent;border:0;color:var(--on-midnight);padding:10px 12px;border-radius:var(--r-pill);cursor:pointer}
+.nav-btn[aria-current="page"]{background:var(--on-midnight);color:var(--midnight);font-weight:600}
+.nav-btn:hover:not([aria-current="page"]){background:var(--midnight-700)}
+.who{margin-top:auto;font-size:13px;line-height:18px;color:#bdbbdd}
+.main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--surface-000);border-bottom:1px solid var(--line)}
+.role-switch{display:inline-flex;background:var(--surface-200);border-radius:var(--r-pill);padding:3px}
+.role-switch button{border:0;background:transparent;padding:6px 12px;border-radius:var(--r-pill);cursor:pointer;font-weight:600;font-size:13px}
+.role-switch button[aria-pressed="true"]{background:var(--action);color:var(--on-action)}
+.mobile-nav{display:none;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--midnight)}
+.mobile-nav .nav-btn{white-space:nowrap;width:auto;padding:6px 12px;font-size:13px}
+.content{padding:20px;max-width:1200px;width:100%}
+details.flows{background:var(--surface-000);border:1.5px solid var(--midnight);border-radius:var(--r-lg);margin-bottom:16px}
+details.flows>summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.flows>summary::-webkit-details-marker{display:none}
+details.flows>summary::after{content:"Show";font-size:13px;color:var(--ink-muted);font-weight:400}
+details.flows[open]>summary::after{content:"Hide"}
+.flow-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding:0 16px 16px}
+.flow-btn{text-align:start;border:1.5px solid var(--line-strong);background:var(--surface-000);border-radius:var(--r-md);padding:10px 12px;cursor:pointer;font-size:13px;line-height:18px}
+.flow-btn:hover{background:var(--surface-200)}
+.flow-btn b{display:block;font-size:14px}
+.flow-btn.edge{border-style:dashed}
+.flow-btn[aria-pressed="true"]{border-color:var(--midnight);background:var(--surface-200)}
+.hint{position:sticky;top:0;z-index:5;background:var(--midnight);color:var(--on-midnight);padding:10px 16px;border-radius:var(--r-md);margin-bottom:16px;font-size:14px;display:none}
+.hint.show{display:block}
+.hint b{color:var(--lime)}
+h1{font-size:32px;line-height:34px;font-weight:600;margin:0 0 4px;letter-spacing:-0.5px}
+h2{font-size:22px;line-height:28px;font-weight:600;margin:0 0 8px}
+h3{font-size:15px;line-height:20px;font-weight:600;margin:0 0 6px}
+.eyebrow{font-size:12px;line-height:16px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-muted);margin-bottom:4px}
+.muted{color:var(--ink-muted)}
+.subtle{color:var(--ink-subtle);font-size:13px}
+.mono{font-family:var(--mono);font-size:13px}
+.card{background:var(--surface-000);border:1px solid var(--line);border-radius:var(--r-md);padding:20px;margin-bottom:16px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.stack>*+*{margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r-pill);padding:9px 16px;font-weight:600;cursor:pointer;border:1.5px solid var(--line-strong);background:var(--surface-000);font-size:14px;min-height:40px}
+.btn.primary{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.btn.ember{background:var(--ember);color:var(--on-ember);border-color:var(--ember)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.ghost{border-color:transparent;background:transparent;text-decoration:underline}
+.btn.sim{border-style:dashed;font-weight:500;font-size:13px;min-height:34px;padding:6px 12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:16px;padding:3px 9px;border-radius:var(--r-pill);background:var(--surface-200);color:var(--ink)}
+.badge.ok{color:var(--success)}
+.badge.warn{color:var(--warning)}
+.badge.bad{color:var(--danger)}
+.badge.ai{background:var(--blush);color:var(--on-tint)}
+.badge.mentor{background:var(--sky);color:var(--on-tint)}
+.badge.mentee{background:var(--lime);color:var(--on-tint)}
+.badge.later{background:var(--surface-200);color:var(--ink-muted)}
+.badge.open{background:transparent;border:1.5px dashed var(--warning);color:var(--warning)}
+.banner{border-radius:var(--r-md);padding:12px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between;border:1.5px solid}
+.banner.warn{border-color:var(--warning);background:#fff7e8}
+.banner.info{border-color:var(--line-strong);background:var(--surface-000)}
+.banner.ok{border-color:var(--success);background:#eefaf3}
+.acct{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
+.acct:first-of-type{border-top:0}
+.logo{width:40px;height:40px;border-radius:var(--r-sm);display:grid;place-items:center;flex:none;background:var(--surface-200);font-weight:700}
+.acct .body{flex:1;min-width:0}
+.switch-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}
+.switch-row:first-child{border-top:0}
+.toggle{position:relative;width:48px;height:28px;flex:none;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:var(--surface-200);cursor:pointer;padding:0}
+.toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:19px;height:19px;border-radius:50%;background:var(--ink-subtle);transition:transform .14s ease}
+.toggle[aria-checked="true"]{background:var(--action);border-color:var(--action)}
+.toggle[aria-checked="true"]::after{transform:translateX(20px);background:#fff}
+.gcard{max-width:450px;margin:0 auto;background:#fff;border:1px solid #dadce0;border-radius:8px;padding:28px;font-family:Arial,Helvetica,sans-serif;color:#202124}
+.gcard h2{font-family:Arial,Helvetica,sans-serif;font-weight:400;font-size:22px}
+.gscope{display:flex;gap:10px;padding:10px 0;border-top:1px solid #e8eaed;font-size:14px}
+.gbtn{border-radius:4px;padding:8px 22px;border:1px solid #dadce0;background:#fff;cursor:pointer;font-family:Arial,Helvetica,sans-serif;font-size:14px}
+.gbtn.blue{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.week{display:grid;grid-template-columns:56px repeat(5,minmax(0,1fr));gap:4px;font-size:12px}
+.week .h{font-weight:600;text-align:center;padding:4px 0}
+.week .t{font-family:var(--mono);font-size:11px;color:var(--ink-subtle);padding-top:6px}
+.cell{min-height:38px;border-radius:var(--r-sm);padding:4px 6px;line-height:14px;font-size:11px}
+.cell.open{background:var(--surface-000);border:1px solid var(--line)}
+.cell.busy{background:var(--midnight-700);color:var(--on-midnight)}
+.cell.off{background:transparent}
+.cell.booked{background:var(--sky);color:var(--on-tint);font-weight:600}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slot{border:1.5px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 12px;background:var(--surface-000);cursor:pointer;font-family:var(--mono);font-size:13px}
+.slot[aria-pressed="true"]{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.days{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.day{border:1.5px solid var(--line-strong);border-radius:var(--r-md);padding:8px 12px;background:var(--surface-000);cursor:pointer;text-align:center;min-width:64px}
+.day[aria-pressed="true"]{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.radio{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);margin-top:8px;cursor:pointer;background:var(--surface-000)}
+.radio input{margin-top:4px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--ink-muted)}
+.kv dd{margin:0}
+.person{display:flex;align-items:center;gap:8px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;color:var(--on-tint)}
+.av.s{background:var(--sky)}.av.o{background:var(--lime)}.av.l{background:var(--lime)}.av.b{background:var(--blush)}
+.meet{background:#202124;color:#e8eaed;border-radius:var(--r-lg);padding:16px;display:grid;grid-template-columns:1fr 300px;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tile{background:#3c4043;border-radius:12px;min-height:130px;display:grid;place-items:center;position:relative;text-align:center;padding:10px}
+.tile .nm{position:absolute;bottom:8px;inset-inline-start:10px;font-size:12px}
+.tile.bot{background:#4a2f3a;border:2px solid var(--blush)}
+.rec{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#f28b82}
+.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#f28b82;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.rec::before{animation:none}}
+.chat{background:#fff;color:#202124;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:260px}
+.chat .msgs{flex:1;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:18px;overflow:auto;max-height:280px}
+.chat .m{background:#f1f3f4;border-radius:8px;padding:8px}
+.chat .m.bot{background:var(--blush)}
+.chat input{width:100%;border:1px solid #dadce0;border-radius:var(--r-pill);padding:8px 12px}
+.ai{background:var(--blush);color:var(--on-tint);border-radius:var(--r-lg);padding:20px;margin-bottom:16px}
+.ai ul{margin:6px 0 0;padding-inline-start:18px}
+.ai li{margin-bottom:6px}
+.steps-tl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
+.steps-tl span{font-size:12px;padding:4px 10px;border-radius:var(--r-pill);background:var(--surface-200)}
+.steps-tl span.done{background:var(--lime)}
+textarea{width:100%;min-height:140px;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);padding:10px;background:var(--surface-000)}
+select{border:1.5px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;background:var(--surface-000)}
+.sheet-bg{position:fixed;inset:0;background:rgba(26,21,80,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg.show{display:flex}
+.sheet{background:var(--surface-000);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:24px;max-width:560px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+.toast{position:fixed;bottom:20px;inset-inline-start:50%;transform:translateX(-50%);background:var(--midnight);color:var(--on-midnight);padding:12px 18px;border-radius:var(--r-md);box-shadow:var(--shadow);z-index:30;display:none;max-width:90vw;font-size:14px}
+.toast.show{display:block}
+.ar{font-family:var(--arabic);direction:rtl;text-align:right;letter-spacing:0}
+.check{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.check:first-child{border-top:0}
+.check input{margin-top:4px;width:18px;height:18px}
+.empty{text-align:center;padding:32px 16px;color:var(--ink-muted)}
+.tag-src{font-size:11px;color:var(--ink-subtle)}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .mobile-nav{display:flex}
+  .content{padding:12px}
+  .grid2{grid-template-columns:1fr}
+  .meet{grid-template-columns:1fr}
+  h1{font-size:26px;line-height:30px}
+  .kv{grid-template-columns:110px 1fr}
+  .week{grid-template-columns:40px repeat(5,minmax(0,1fr))}
+  .cell{font-size:10px;padding:3px}
+  .card{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Main navigation">
+    <div class="brand"><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M3 22V14a5 5 0 0 1 10 0v8M13 22V8a6 6 0 0 1 12 0v14" fill="none" stroke="#f3f3fa" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="5" r="2.5" fill="#ff5122"/></svg>mentorshape</div>
+    <div id="sideNav"></div>
+    <div class="who" id="whoBox"></div>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <div class="row"><strong>Connected accounts and notetaker</strong><span class="subtle">Prototype · mock data · Asia/Dubai</span></div>
+      <div class="role-switch" role="group" aria-label="Reader">
+        <button type="button" id="roleMentor" onclick="setRole('mentor')">Mentor · Sara</button>
+        <button type="button" id="roleMentee" onclick="setRole('mentee')">Mentee · Omar</button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation"></nav>
+    <div class="content">
+      <details class="flows" id="flowsBox" open>
+        <summary>Try these flows</summary>
+        <div class="flow-list" id="flowList"></div>
+      </details>
+      <div class="hint" id="hint" role="status" aria-live="polite"></div>
+      <main id="screen"></main>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="sheetBg" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// ---------- Mock data ----------
+var PEOPLE = {
+  sara:{name:'Sara Al Mansoori', short:'Sara', initials:'SA', cls:'s', email:'sara.almansoori@gmail.com', role:'mentor', headline:'Senior product manager, fintech, Dubai'},
+  omar:{name:'Omar Haddad', short:'Omar', ar:'عمر حداد', initials:'OH', cls:'o', email:'omar.haddad@alnoor-uni.ac.ae', role:'mentee', headline:'BBA 2027, Al Noor University'},
+  layla:{name:'Layla Al Ali', short:'Layla', ar:'ليلى العلي', initials:'LA', cls:'l', email:'layla.alali@alnoor-uni.ac.ae', role:'mentee', headline:'Year 1, Al Noor University · age 17'}
+};
+var DAYS = [{k:'mon',d:'Mon',n:'7 Dec'},{k:'tue',d:'Tue',n:'8 Dec'},{k:'wed',d:'Wed',n:'9 Dec'},{k:'thu',d:'Thu',n:'10 Dec'},{k:'fri',d:'Fri',n:'11 Dec'}];
+var HOURS = ['17:00','18:00','19:00','20:00'];
+var AVAIL = {mon:true,tue:true,wed:true,thu:true,fri:false};
+var BUSY_BASE = [
+  {day:'mon',h:'18:00',label:'Busy'},
+  {day:'tue',h:'17:00',label:'Busy'},
+  {day:'wed',h:'all',label:'Busy all day'},
+  {day:'thu',h:'19:00',label:'Busy'}
+];
+var CALENDARS = [
+  {id:'primary',name:'Sara Al Mansoori (primary)',on:true},
+  {id:'work',name:'Work · fintech',on:true},
+  {id:'family',name:'Family (shared with me)',on:false},
+  {id:'hol',name:'Holidays in the United Arab Emirates',on:false}
+];
+var MEET = 'meet.google.com/kqv-ndzt-rpa';
+
+var FLOWS = [
+  {n:1,name:'Mentor: connect Google and see busy times',role:'mentor',start:'accounts',covers:'F1, F2, F5 switch'},
+  {n:2,name:'Mentee: book Sara and get a Meet link in both calendars',role:'mentee',start:'book',covers:'F2, F3, F4, F8'},
+  {n:3,name:'Mentor: a session moved in Google, or rescheduled here, stays in step',role:'mentor',start:'session',covers:'F2, F3'},
+  {n:4,name:'Mentee: everyone agrees, the notetaker joins, anyone can stop it',role:'mentee',start:'session',covers:'F8, F10, F11'},
+  {n:5,name:'Mentor: the transcript becomes AI notes to review',role:'mentor',start:'notes',covers:'F13, F14'},
+  {n:6,name:'Edge: Omar says no to recording, typed notes instead',role:'mentee',start:'session',covers:'F8, F9',edge:true},
+  {n:7,name:'Edge: no answer by start time means no notetaker',role:'mentor',start:'session',covers:'F9',edge:true},
+  {n:8,name:'Edge: a participant is under 18, recording is hidden',role:'mentee',start:'book',covers:'F16',edge:true},
+  {n:9,name:'Mentor: import a LinkedIn profile and review before saving',role:'mentor',start:'profile',covers:'F17',edge:false},
+  {n:10,name:'Mentor: disconnect Google and delete synced data',role:'mentor',start:'accounts',covers:'F7'},
+  {n:11,name:'Edge: Google token expired, reconnect',role:'mentor',start:'availability',covers:'F6',edge:true}
+];
+
+var HINTS = {
+  1:{accounts:'Click <b>Connect Google</b>.',perm:'Leave Gmail off, then click <b>Continue to Google</b>.',gconsent:'Check that only two permissions are listed, then click <b>Allow</b>.',calendars:'Choose calendars, then click <b>Save and sync</b>.',availability:'Done: busy times show from Google. Optional: click <b>Simulate: add an event in Google</b>.'},
+  2:{book:'Pick a day and a slot, answer the recording question, then click <b>Book session</b>.',confirm:'Done: the session is in both calendars with a Meet link.'},
+  3:{session:function(){return S.session&&S.session.movedNote?'Done: the session card shows the new time and "Synced". Try the other path too.':'Click <b>Simulate: Sara moves it in Google Calendar</b>, or click <b>Reschedule</b>.'}},
+  4:{session:'Click <b>Yes, record</b> under "Your answer", then <b>Fast-forward to start time</b>.',meet:function(){return S.meet.stoppedBy?'Done: recording stopped at once and the notetaker left.':'Type <b>stop recording</b> in the chat, or click <b>Remove notetaker</b>.'}},
+  5:{notes:function(){return S.notes.confirmed?'Done: Sara confirmed. Steps go to the plan when Omar confirms.':'Pick a keep option, read the notes, then click <b>Confirm notes</b>.'}},
+  6:{session:'Click <b>No, typed notes</b> under "Your answer", then <b>Fast-forward to start time</b>.',meet:'No notetaker joined. Click <b>End call</b>.',typed:'Done: typed notes are open for both people.'},
+  7:{session:'Omar has not answered. Click <b>Fast-forward to start time</b>.',meet:'No notetaker joined. Click <b>End call</b>.',typed:'Done: the call went ahead without recording.'},
+  8:{book:'Note there is no recording question. Pick a slot and click <b>Book session</b>.',confirm:'Done: the session is booked with typed notes only.'},
+  9:{profile:function(){return S.linkedin.status==='imported'?'Done: only the sections you kept were saved.':'Click <b>Import from LinkedIn</b>.'},linkedin:'Click <b>Allow</b>.',review:'Untick a section you do not want, then click <b>Save selected</b>.'},
+  10:{accounts:function(){return S.google.status==='none'?'Done: access removed, sync stopped, booked sessions stay in both calendars.':'Click <b>Disconnect</b> on Google.'}},
+  11:{availability:function(){return S.google.status==='connected'?'Done: Google is reconnected and synced.':'Click <b>Reconnect Google</b> in the banner.'},gconsent:'Click <b>Allow</b>.'}
+};
+
+// ---------- State ----------
+var S;
+function fresh(){
+  return {
+    role:'mentor', viewer:'sara', mentee:'omar', screen:'accounts', flow:null,
+    google:{status:'none', perms:{busy:true,events:true,gmail:false}, granted:[], calendars:JSON.parse(JSON.stringify(CALENDARS)), lastSync:null, emailed:false},
+    linkedin:{status:'none'},
+    extraBusy:[],
+    profile:{headline:'', bio:'', work:[], edu:[], skills:[], imported:false},
+    session:null,
+    book:{day:'tue', slot:'19:00', rec:null},
+    meet:{botIn:false, stoppedBy:null, chat:[], typed:''},
+    notes:{keep:'notes_transcript', confirmed:false, showAr:false},
+    reconnectFrom:null
+  };
+}
+function makeSession(opts){
+  return Object.assign({title:'Career chat: analyst to product', day:'tue', dayLabel:'Tue 8 Dec', time:'19:00', end:'19:45', synced:'18:02', inCal:true,
+    consents:{sara:'granted', omar:'pending'}, minor:false, notetaker:'waiting', movedNote:null, mentee:'omar'}, opts||{});
+}
+
+// ---------- Helpers ----------
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show')},3800)}
+function go(screen){S.screen=screen;render();window.scrollTo(0,0)}
+function me(){return PEOPLE[S.viewer]}
+function busyList(){
+  if(S.google.status==='none') return [];
+  var cals=S.google.calendars.filter(function(c){return c.on}).length;
+  if(cals===0) return [];
+  return BUSY_BASE.concat(S.extraBusy);
+}
+function isBusy(day,h){return busyList().some(function(b){return b.day===day && (b.h===h || b.h==='all')})}
+function openSheet(html){$('sheet').innerHTML=html;$('sheetBg').classList.add('show');var f=$('sheet').querySelector('button,input');if(f)f.focus()}
+function closeSheet(){$('sheetBg').classList.remove('show')}
+function consentLabel(st){return {granted:'<span class="badge ok">&#10003; Agreed</span>',denied:'<span class="badge">Said no</span>',pending:'<span class="badge warn">No answer yet</span>',revoked:'<span class="badge">Stopped</span>',noanswer:'<span class="badge">No answer, counted as no</span>'}[st]}
+function allAgreed(){var c=S.session.consents;return Object.keys(c).every(function(k){return c[k]==='granted'})}
+
+// ---------- Navigation ----------
+function navItems(){
+  var items=[{s:'session',l:'Sessions'}];
+  if(S.role==='mentor') items.push({s:'availability',l:'Availability'});
+  if(S.role==='mentee') items.push({s:'book',l:'Book Sara'});
+  items.push({s:'accounts',l:'Connected accounts'});
+  items.push({s:'profile',l:'Profile'});
+  return items;
+}
+function renderNav(){
+  var cur=S.screen;
+  var map={perm:'accounts',gconsent:'accounts',calendars:'accounts',confirm:'book',meet:'session',notes:'session',typed:'session',linkedin:'profile',review:'profile'};
+  var active=map[cur]||cur;
+  var html=navItems().map(function(i){return '<button type="button" class="nav-btn" '+(i.s===active?'aria-current="page"':'')+' onclick="go(\''+i.s+'\')">'+i.l+'</button>'}).join('');
+  $('sideNav').innerHTML=html;$('mobileNav').innerHTML=html;
+  var p=me();
+  $('whoBox').innerHTML='Signed in as<br><strong>'+esc(p.name)+'</strong><br>'+esc(p.headline);
+  $('roleMentor').setAttribute('aria-pressed',S.role==='mentor');
+  $('roleMentee').setAttribute('aria-pressed',S.role==='mentee');
+  $('roleMentee').textContent='Mentee · '+PEOPLE[S.mentee].short;
+}
+function setRole(r){S.role=r;S.viewer=(r==='mentor')?'sara':S.mentee;if(r==='mentee'&&S.screen==='availability')S.screen='book';if(r==='mentor'&&(S.screen==='book'||S.screen==='confirm'))S.screen='session';render()}
+
+// ---------- Screens ----------
+var SCREENS = {};
+
+SCREENS.accounts=function(){
+  var g=S.google, h='';
+  h+='<div class="eyebrow">Settings</div><h1>Connected accounts</h1><p class="muted">Work from your own accounts. Turn on only what you want. You can change it any time.</p>';
+  if(g.status==='expired') h+=reconnectBanner();
+  h+='<div class="card">';
+  // Google
+  h+='<div class="acct"><div class="logo" aria-hidden="true" style="color:#1a73e8">G</div><div class="body"><div class="row between"><h3>Google</h3>'+googleBadge()+'</div>';
+  if(g.status==='none'){
+    h+='<p class="muted">Calendar busy times, sessions in your calendar with a Meet link, and (later) email from your Gmail.</p><button class="btn primary" onclick="go(\'perm\')">Connect Google</button>';
+  } else {
+    h+='<p class="subtle">'+esc(me().email)+'</p><ul class="muted" style="margin:6px 0 10px;padding-inline-start:18px">';
+    if(g.granted.indexOf('busy')>-1) h+='<li>See when you are busy ('+g.calendars.filter(function(c){return c.on}).length+' calendars)</li>';
+    if(g.granted.indexOf('events')>-1) h+='<li>Add sessions to your calendar with a Meet link</li>';
+    if(g.granted.indexOf('gmail')>-1) h+='<li>Send email from your Gmail after you approve</li>'; else h+='<li class="subtle">Gmail: off</li>';
+    h+='</ul>';
+    if(g.status==='connected') h+='<p class="subtle">Last synced <span class="mono">'+esc(g.lastSync)+'</span></p>';
+    if(g.status==='expired') h+='<p class="subtle" style="color:var(--warning)">Sync stopped at <span class="mono">11:40</span>. We emailed you once at <span class="mono">11:45</span>. Gmail sending is paused.</p>';
+    h+='<div class="row">';
+    if(g.status==='expired') h+='<button class="btn primary" onclick="startReconnect()">Reconnect Google</button>';
+    h+='<button class="btn" onclick="go(\'calendars\')">Choose calendars</button><button class="btn danger" onclick="askDisconnect()">Disconnect</button></div>';
+  }
+  h+='</div></div>';
+  // LinkedIn
+  h+='<div class="acct"><div class="logo" aria-hidden="true" style="color:#0a66c2">in</div><div class="body"><div class="row between"><h3>LinkedIn</h3>'+(S.linkedin.status==='imported'?'<span class="badge ok">&#10003; Imported once</span>':'<span class="badge">Not connected</span>')+'</div><p class="muted">Import your profile once. We show every field for you to review before anything is saved. No token is kept.</p><button class="btn" onclick="go(\'profile\')">Import profile</button></div></div>';
+  // Zoom / Teams
+  h+='<div class="acct"><div class="logo" aria-hidden="true">Z</div><div class="body"><div class="row between"><h3>Zoom and Microsoft Teams</h3><span class="badge later">Later</span></div><p class="muted">Same notetaker and consent rules. Not in this release.</p></div></div>';
+  h+='</div>';
+  if(g.status==='none') h+='<div class="card empty">No accounts connected yet. Bookings use your weekly hours only, so a session could clash with something in your calendar.</div>';
+  return h;
+};
+function googleBadge(){var s=S.google.status;return s==='connected'?'<span class="badge ok">&#10003; Connected</span>':s==='expired'?'<span class="badge warn">! Needs reconnect</span>':'<span class="badge">Not connected</span>'}
+function reconnectBanner(){return '<div class="banner warn" role="alert"><div><strong>Google needs you to sign in again.</strong><br><span class="muted">Until then, new bookings may clash with your calendar, and Gmail sending is paused.</span></div><button class="btn primary" onclick="startReconnect()">Reconnect Google</button></div>'}
+
+SCREENS.perm=function(){
+  var p=S.google.perms, h='';
+  h+='<div class="eyebrow">Connect Google · step 1 of 3</div><h1>Choose what mentorshape can do</h1><p class="muted">Google will only ask you for what you switch on here.</p><div class="card">';
+  h+=switchRow('busy','See when you are busy','We read busy times only, never event titles or guests. Your open slots stay accurate.',p.busy,'');
+  h+=switchRow('events','Add sessions to your calendar with a Meet link','When someone books you, the session lands in both calendars with its own Google Meet link.',p.events,'');
+  h+=switchRow('gmail','Send email from your Gmail','For follow-ups you approve. Nothing sends without your approval. Copies stay in your Sent folder.',p.gmail,'<span class="badge later">Later release</span>');
+  h+='</div><div class="row"><button class="btn primary" onclick="toGoogle()" '+(p.busy||p.events||p.gmail?'':'disabled')+'>Continue to Google</button><button class="btn ghost" onclick="go(\'accounts\')">Cancel</button></div>';
+  if(!(p.busy||p.events||p.gmail)) h+='<p class="subtle">Switch on at least one permission.</p>';
+  return h;
+};
+function switchRow(k,title,desc,on,extra){return '<div class="switch-row"><div><h3>'+title+' '+extra+'</h3><p class="muted" style="margin:0">'+desc+'</p></div><button class="toggle" role="switch" aria-checked="'+on+'" aria-label="'+title+'" onclick="S.google.perms.'+k+'=!S.google.perms.'+k+';render()"></button></div>'}
+function toGoogle(){S.reconnectFrom=null;go('gconsent')}
+function startReconnect(){S.reconnectFrom=S.screen;go('gconsent')}
+
+SCREENS.gconsent=function(){
+  var p=S.google.perms, h='';
+  var list=[];
+  if(S.reconnectFrom){list=S.google.granted.slice()} else {if(p.busy)list.push('busy');if(p.events)list.push('events');if(p.gmail)list.push('gmail');}
+  var text={busy:'See your free/busy information on your calendars',events:'View and edit events on your calendars (for sessions mentorshape creates)',gmail:'Send email on your behalf'};
+  h+='<p class="subtle" style="text-align:center">Mock of Google\'s own consent screen</p><div class="gcard"><div style="font-size:14px;margin-bottom:8px">Sign in with Google</div><h2>mentorshape wants access to your Google Account</h2><p style="font-size:14px">'+esc(me().email)+'</p>';
+  list.forEach(function(k){h+='<div class="gscope"><span aria-hidden="true">&#9745;</span><span>'+text[k]+'</span></div>'});
+  if(list.indexOf('gmail')<0) h+='<p style="font-size:12px;color:#5f6368">Gmail is not requested. You can add it later; Google will only ask for that.</p>';
+  h+='<p style="font-size:12px;color:#5f6368">Make sure you trust mentorshape. You can remove access at any time in your Google Account.</p><div class="row" style="justify-content:flex-end"><button class="gbtn" onclick="go(\'accounts\')">Cancel</button><button class="gbtn blue" onclick="googleAllow()">Allow</button></div></div>';
+  return h;
+};
+function googleAllow(){
+  var p=S.google.perms;
+  if(S.reconnectFrom){S.google.status='connected';S.google.lastSync='just now';var back=S.reconnectFrom;S.reconnectFrom=null;toast('Google reconnected. Calendar synced just now.');go(back==='accounts'?'accounts':'availability');return}
+  S.google.granted=[];if(p.busy)S.google.granted.push('busy');if(p.events)S.google.granted.push('events');if(p.gmail)S.google.granted.push('gmail');
+  S.google.status='connected';S.google.lastSync='just now';
+  go(p.busy?'calendars':'accounts');
+}
+
+SCREENS.calendars=function(){
+  var h='<div class="eyebrow">Connect Google · step 3 of 3</div><h1>Which calendars make you busy?</h1><p class="muted">We read busy times from the calendars you tick. We never show titles to anyone.</p><div class="card">';
+  S.google.calendars.forEach(function(c,i){h+='<label class="check"><input type="checkbox" '+(c.on?'checked':'')+' onchange="S.google.calendars['+i+'].on=this.checked"><span>'+esc(c.name)+'</span></label>'});
+  h+='</div><button class="btn primary" onclick="S.google.lastSync=\'just now\';toast(\'Synced. Busy times are up to date.\');go(S.role===\'mentor\'?\'availability\':\'accounts\')">Save and sync</button>';
+  return h;
+};
+
+SCREENS.availability=function(){
+  var h='<div class="eyebrow">Your week · Asia/Dubai</div><h1>Availability</h1>';
+  if(S.google.status==='expired') h+=reconnectBanner();
+  if(S.google.status==='none') h+='<div class="banner info"><div><strong>Connect Google so you are never double booked.</strong><br><span class="muted">Right now people can book any of your weekly hours.</span></div><button class="btn primary" onclick="go(\'perm\')">Connect Google</button></div>';
+  if(S.google.status==='connected') h+='<div class="row between" style="margin-bottom:8px"><span class="badge ok">&#10003; Synced with Google <span class="mono">'+esc(S.google.lastSync)+'</span></span><button class="btn sim" onclick="simAddEvent()">Simulate: add an event in Google</button></div>';
+  if(S.google.status==='expired') h+='<p class="subtle">Showing busy times from the last sync at <span class="mono">11:40</span>.</p>';
+  h+='<div class="card"><div class="week" role="table" aria-label="Week of 7 December"><div></div>';
+  DAYS.forEach(function(d){h+='<div class="h">'+d.d+'<br><span class="subtle">'+d.n+'</span></div>'});
+  HOURS.forEach(function(hr){
+    h+='<div class="t">'+hr+'</div>';
+    DAYS.forEach(function(d){
+      if(!AVAIL[d.k]){h+='<div class="cell off"></div>';return}
+      if(S.session && S.session.day===d.k && S.session.time===hr){h+='<div class="cell booked">Omar</div>';return}
+      if(isBusy(d.k,hr)){h+='<div class="cell busy">Busy</div>';return}
+      h+='<div class="cell open">Open</div>';
+    });
+  });
+  h+='</div><p class="subtle" style="margin-top:12px">Weekly hours: Mon to Thu, 17:00 to 21:00. 45-minute sessions.'+(S.google.status==='none'?' Not checked against any calendar.':' "Busy" comes from Google with no titles. The Wednesday all-day event blocks the whole Dubai day.')+'</p></div>';
+  return h;
+};
+function simAddEvent(){S.extraBusy=[{day:'mon',h:'20:00',label:'Busy'}];S.google.lastSync='just now';toast('Google push received. Mon 20:00 is now busy (synced within 2 minutes).');render()}
+
+SCREENS.book=function(){
+  var mentee=PEOPLE[S.mentee], minor=(S.mentee==='layla'), b=S.book, h='';
+  h+='<div class="eyebrow">Book a session</div><h1>Book Sara for 45 minutes</h1><p class="muted">Career chat · Free · times in your time zone (Asia/Dubai)</p>';
+  h+='<div class="card"><h3>Pick a day</h3><div class="days">';
+  DAYS.filter(function(d){return AVAIL[d.k]}).forEach(function(d){h+='<button class="day" aria-pressed="'+(b.day===d.k)+'" onclick="S.book.day=\''+d.k+'\';S.book.slot=null;render()">'+d.d+'<br><span class="subtle" style="color:inherit">'+d.n+'</span></button>'});
+  h+='</div><h3>Pick a time</h3>';
+  var open=HOURS.filter(function(hr){return !isBusy(b.day,hr)});
+  if(open.length===0) h+='<p class="empty">Sara is busy all day. Pick another day.</p>';
+  else {h+='<div class="slots">';open.forEach(function(hr){h+='<button class="slot" aria-pressed="'+(b.slot===hr)+'" onclick="S.book.slot=\''+hr+'\';render()">'+hr+'</button>'});h+='</div>';}
+  h+='<p class="subtle">Times when Sara is busy in Google are hidden.</p></div>';
+  h+='<div class="card"><h3>Recording and notes</h3>';
+  if(minor){
+    h+='<p class="muted" style="margin:0">Recording is not available for this session because a participant is under 18. You will both type your notes, and mentorshape AI can turn them into steps.</p>';
+  } else {
+    h+='<p class="muted" style="margin:0">mentorshape notetaker joins only if everyone agrees. Anyone can stop it at any time.</p>';
+    h+='<label class="radio"><input type="radio" name="rec" '+(b.rec==='granted'?'checked':'')+' onchange="S.book.rec=\'granted\';render()"><span><strong>Yes, record and write notes</strong><br><span class="subtle">Notes and transcript kept for the time you choose in settings</span></span></label>';
+    h+='<label class="radio"><input type="radio" name="rec" '+(b.rec==='denied'?'checked':'')+' onchange="S.book.rec=\'denied\';render()"><span><strong>No, we will type notes</strong></span></label>';
+  }
+  h+='</div><button class="btn ember" onclick="doBook()" '+(b.slot&&(minor||b.rec)?'':'disabled')+'>Book session</button>';
+  if(!b.slot) h+=' <span class="subtle">Pick a time first.</span>'; else if(!minor&&!b.rec) h+=' <span class="subtle">Answer the recording question.</span>';
+  return h;
+};
+function doBook(){
+  var d=DAYS.filter(function(x){return x.k===S.book.day})[0];
+  var minor=(S.mentee==='layla');
+  var c={sara:minor?'na':'pending'};c[S.mentee]=minor?'na':S.book.rec;
+  var endH=S.book.slot.replace(':00',':45');
+  S.session=makeSession({day:S.book.day,dayLabel:d.d+' '+d.n,time:S.book.slot,end:endH,consents:minor?{}:c,minor:minor,notetaker:minor?'none':'waiting',mentee:S.mentee});
+  go('confirm');
+}
+
+SCREENS.confirm=function(){
+  var s=S.session, h='';
+  h+='<div class="banner ok"><div><strong>&#10003; Booked. Added to both calendars.</strong><br><span class="muted">Google emailed Sara and '+esc(PEOPLE[s.mentee].short)+' the invite.</span></div></div>';
+  h+='<div class="card"><div class="eyebrow">Session</div><h2>'+esc(s.title)+'</h2><dl class="kv"><dt>When</dt><dd><span class="mono">'+s.dayLabel+' · '+s.time+' to '+s.end+'</span> GST</dd><dt>With</dt><dd>Sara Al Mansoori</dd><dt>Google Meet</dt><dd><span class="mono">'+MEET+'</span></dd><dt>Calendar</dt><dd><span class="badge ok">&#10003; Synced <span class="mono">'+s.synced+'</span></span></dd><dt>Notes</dt><dd>'+(s.minor?'Typed notes (no recording for under-18 sessions)':(s.consents[s.mentee]==='granted'?'You agreed to recording. Waiting for Sara.':'Typed notes. You said no to recording.'))+'</dd></dl></div>';
+  h+='<button class="btn primary" onclick="go(\'session\')">Open session</button>';
+  return h;
+};
+
+SCREENS.session=function(){
+  var s=S.session, h='';
+  if(!s) return '<div class="eyebrow">Sessions</div><h1>Sessions</h1><div class="card empty">No sessions booked yet.'+(S.role==='mentee'?'<br><br><button class="btn ember" onclick="go(\'book\')">Book Sara</button>':'<br>Share your OneLink to get your first booking.')+'</div>';
+  var other=S.role==='mentor'?PEOPLE[s.mentee]:PEOPLE.sara;
+  h+='<div class="eyebrow">Session · upcoming</div><h1>'+esc(s.title)+'</h1>';
+  if(S.google.status==='expired') h+=reconnectBanner();
+  if(s.movedNote) h+='<div class="banner info"><div>'+s.movedNote+'</div></div>';
+  h+='<div class="grid2"><div class="card"><dl class="kv"><dt>When</dt><dd><span class="mono">'+s.dayLabel+' · '+s.time+' to '+s.end+'</span> GST</dd><dt>With</dt><dd class="person"><span class="av '+other.initials.charAt(0).toLowerCase()+' '+other.cls+'">'+other.initials+'</span>'+esc(other.name)+'</dd><dt>Google Meet</dt><dd><span class="mono">'+MEET+'</span></dd><dt>Calendar</dt><dd><span class="badge ok">&#10003; Synced <span class="mono">'+s.synced+'</span></span></dd></dl>';
+  h+='<div class="row" style="margin-top:14px"><button class="btn" onclick="askReschedule()">Reschedule</button><button class="btn danger" onclick="toast(\'Mock: cancelling also cancels the Google event and Google emails both people.\')">Cancel</button>';
+  if(S.role==='mentor') h+='<button class="btn sim" onclick="simMove()">Simulate: Sara moves it in Google Calendar</button>';
+  h+='</div></div>';
+  // recording card
+  h+='<div class="card"><h3>Recording and notes</h3>';
+  if(s.minor){
+    h+='<p class="muted">Typed notes. Recording is not available because a participant is under 18.</p>';
+  } else {
+    h+='<div class="stack">';
+    ['sara',s.mentee].forEach(function(k){h+='<div class="row between"><span class="person"><span class="av '+PEOPLE[k].cls+'">'+PEOPLE[k].initials+'</span>'+esc(PEOPLE[k].short)+(k===S.viewer?' (you)':'')+'</span>'+consentLabel(s.consents[k])+'</div>'});
+    h+='</div><p class="subtle" style="margin-top:10px">'+notetakerLine()+'</p>';
+    if(s.notetaker==='waiting'){
+      var mine=s.consents[S.viewer];
+      h+='<h3 style="margin-top:12px">Your answer</h3><div class="row"><button class="btn '+(mine==='granted'?'primary':'')+'" onclick="answer(\'granted\')">Yes, record</button><button class="btn '+(mine==='denied'?'primary':'')+'" onclick="answer(\'denied\')">No, typed notes</button></div>';
+      var pend=Object.keys(s.consents).filter(function(k){return s.consents[k]==='pending'});
+      if(pend.length) h+='<p class="subtle">A reminder goes to '+pend.map(function(k){return PEOPLE[k].short}).join(' and ')+' 24 hours before. No answer by start time means no notetaker.</p>';
+    }
+  }
+  h+='</div></div>';
+  if(s.notetaker==='waiting' || s.notetaker==='none') h+='<div class="row"><button class="btn primary" onclick="fastForward()">Fast-forward to start time</button><span class="subtle">Mock control: jumps to '+s.time+' on '+s.dayLabel+'.</span></div>';
+  if(s.notetaker==='stopped') h+='<div class="row"><button class="btn primary" onclick="go(\'typed\')">Open notes</button></div>';
+  return h;
+};
+function notetakerLine(){
+  var s=S.session;
+  if(s.notetaker==='waiting') return allAgreed()?'Everyone agreed. mentorshape notetaker will join at start time.':'Not everyone has agreed yet, so the notetaker will not join.';
+  if(s.notetaker==='stopped') return 'Recording stopped by '+esc(S.meet.stoppedBy)+' at 19:14.';
+  if(s.notetaker==='skipped') return 'Not everyone agreed to recording, so there was no notetaker.';
+  return '';
+}
+function answer(v){S.session.consents[S.viewer]=v;toast(v==='granted'?'Saved: you agreed to recording.':'Saved: no recording. Typed notes for this session.');render()}
+function simMove(){var s=S.session;s.day='thu';s.dayLabel='Thu 10 Dec';s.time='20:00';s.end='20:45';s.synced='18:03';s.movedNote='Sara moved this session in Google Calendar at <span class="mono">18:02</span>. Updated here at <span class="mono">18:03</span>. Google emailed '+esc(PEOPLE[s.mentee].short)+'.';toast('Change from Google shown within 2 minutes.');render()}
+function askReschedule(){
+  var s=S.session,h='<h2>Reschedule</h2><p class="muted">Times when Sara is busy are hidden. The Google event moves too, and Google emails both of you.</p><div class="slots">';
+  [['thu','Thu 10 Dec','17:00'],['thu','Thu 10 Dec','18:00'],['mon','Mon 7 Dec','19:00']].forEach(function(o){h+='<button class="slot" onclick="doReschedule(\''+o[0]+'\',\''+o[1]+'\',\''+o[2]+'\')">'+o[1]+' · '+o[2]+'</button>'});
+  h+='</div><div class="row" style="margin-top:16px"><button class="btn ghost" onclick="closeSheet()">Keep the current time</button></div>';
+  openSheet(h);
+}
+function doReschedule(day,label,t){var s=S.session;s.day=day;s.dayLabel=label;s.time=t;s.end=t.replace(':00',':45');s.synced='18:05';s.movedNote='Rescheduled in mentorshape. The Google event moved at <span class="mono">18:05</span> and Google emailed '+esc(S.role==='mentor'?PEOPLE[s.mentee].short:'Sara')+'.';closeSheet();toast('Rescheduled. Google event updated.');render()}
+function fastForward(){
+  var s=S.session;
+  if(!s.minor){Object.keys(s.consents).forEach(function(k){if(s.consents[k]==='pending')s.consents[k]='denied_noanswer'});}
+  var eligible=!s.minor && Object.keys(s.consents).every(function(k){return s.consents[k]==='granted'});
+  S.meet={botIn:eligible,stoppedBy:null,chat:[],typed:''};
+  if(eligible){s.notetaker='joined';S.meet.chat.push({bot:true,t:'mentorshape notetaker is recording for Sara and '+PEOPLE[s.mentee].short+'. Both agreed at booking. Type "stop recording" or remove me from the call to stop at once.'})}
+  else {s.notetaker='skipped';Object.keys(s.consents).forEach(function(k){if(s.consents[k]==='denied_noanswer')s.consents[k]='noanswer'})}
+  go('meet');
+}
+
+SCREENS.meet=function(){
+  var s=S.session, m=S.meet, h='';
+  var noAnswer=!s.minor && s.notetaker==='skipped';
+  h+='<p class="subtle">Mock of the Google Meet call · <span class="mono">'+MEET+'</span> · '+s.dayLabel+' '+s.time+'</p><div class="meet"><div><div class="row between" style="margin-bottom:10px"><span>'+esc(s.title)+'</span>'+(m.botIn?'<span class="rec">Recording</span>':'<span style="font-size:12px;color:#9aa0a6">Not recording</span>')+'</div><div class="tiles">';
+  h+='<div class="tile"><span class="av s" style="width:56px;height:56px;font-size:18px">SA</span><span class="nm">Sara Al Mansoori'+(S.viewer==='sara'?' (you)':'')+'</span></div>';
+  h+='<div class="tile"><span class="av o" style="width:56px;height:56px;font-size:18px">'+PEOPLE[s.mentee].initials+'</span><span class="nm">'+esc(PEOPLE[s.mentee].name)+(S.viewer===s.mentee?' (you)':'')+'</span></div>';
+  if(m.botIn) h+='<div class="tile bot"><div><svg width="36" height="30" viewBox="0 0 28 24" aria-hidden="true"><path d="M3 22V14a5 5 0 0 1 10 0v8M13 22V8a6 6 0 0 1 12 0v14" fill="none" stroke="#ffdce3" stroke-width="3" stroke-linecap="round"/></svg><br><span style="font-size:12px">Joined at '+s.time.replace(':00',':00:41')+'</span></div><span class="nm">mentorshape notetaker</span></div>';
+  h+='</div><div class="row" style="margin-top:12px">';
+  if(m.botIn) h+='<button class="btn" style="background:#3c4043;color:#e8eaed;border-color:#5f6368" onclick="stopRec(\'removed\')">Remove notetaker</button>';
+  h+='<button class="btn" style="background:#ea4335;color:#fff;border-color:#ea4335" onclick="endCall()">End call</button></div>';
+  if(!m.botIn && !m.stoppedBy) h+='<p style="font-size:13px;color:#bdc1c6;margin-top:10px">'+(s.minor?'No notetaker: a participant is under 18.':(noAnswer?'No notetaker: not everyone agreed before start time. Typed notes are open in mentorshape.':''))+'</p>';
+  if(m.stoppedBy) h+='<p style="font-size:13px;color:#bdc1c6;margin-top:10px">Recording stopped by '+esc(m.stoppedBy)+'. The notetaker left the call.</p>';
+  h+='</div><div class="chat" aria-label="Meeting chat"><strong style="font-size:13px">In-call messages</strong><div class="msgs" id="msgs">';
+  if(m.chat.length===0) h+='<div class="subtle">No messages.</div>';
+  m.chat.forEach(function(c){h+='<div class="m'+(c.bot?' bot':'')+'"><strong>'+(c.bot?'mentorshape notetaker':esc(c.who))+'</strong><br>'+esc(c.t)+'</div>'});
+  h+='</div><form onsubmit="sendChat(event)"><label class="subtle" for="chatIn">Send a message</label><input id="chatIn" autocomplete="off" placeholder="Type a message"></form></div></div>';
+  return h;
+};
+function sendChat(e){
+  e.preventDefault();var v=$('chatIn').value.trim();if(!v)return;
+  S.meet.chat.push({who:me().short,t:v});
+  if(/^stop recording$/i.test(v) && S.meet.botIn){stopRec('chat');return}
+  render();setTimeout(function(){var i=$('chatIn');if(i)i.focus()},0);
+}
+function stopRec(how){
+  var s=S.session;S.meet.botIn=false;S.meet.stoppedBy=me().short;s.notetaker='stopped';s.consents[S.viewer]='revoked';
+  S.meet.chat.push({bot:true,t:'Recording stopped by '+me().short+(how==='removed'?' (removed the notetaker)':'')+'. I am leaving the call now.'});
+  toast('Recording stopped within 10 seconds. The session card now shows who stopped it.');render();
+}
+function endCall(){
+  var s=S.session;
+  if(s.notetaker==='joined'){s.notetaker='done';go('notes');return}
+  if(s.notetaker==='stopped'){go('session');return}
+  go('typed');
+}
+
+SCREENS.notes=function(){
+  var n=S.notes, h='';
+  h+='<div class="eyebrow">Session notes · Tue 8 Dec</div><h1>Career chat: analyst to product</h1>';
+  h+='<div class="steps-tl" aria-label="After the call"><span class="done">&#10003; Call ended 19:44</span><span class="done">&#10003; Transcript saved</span><span class="done">&#10003; AI notes ready 19:47</span><span class="done">&#10003; Retention clock started</span></div>';
+  h+='<div class="card"><div class="row between"><h3>What to keep</h3><select aria-label="What to keep" onchange="S.notes.keep=this.value;render()"><option value="notes_only" '+(n.keep==='notes_only'?'selected':'')+'>Notes only</option><option value="notes_transcript" '+(n.keep==='notes_transcript'?'selected':'')+'>Notes and transcript (default)</option><option value="video" '+(n.keep==='video'?'selected':'')+'>Notes, transcript and video</option></select></div><p class="subtle" style="margin:6px 0 0">'+{notes_only:'The transcript is deleted once both of you confirm the notes.',notes_transcript:'The transcript is kept for your retention setting, then deleted. Video was not recorded.',video:'Video is kept only from now on if both agree; this call had video off.'}[n.keep]+' Your university never sees notes or transcripts.</p></div>';
+  if(!n.showAr){
+    h+='<div class="ai"><div class="row between"><span class="badge ai">&#10022; mentorshape AI</span><span class="subtle" style="color:var(--on-tint)">From the transcript · English</span></div><h3 style="margin-top:10px">Summary</h3><p>Omar wants to move from analyst internships to product roles. Sara suggested targeting associate product manager roles at fintechs rather than consulting, and reframing his internship work as product discovery.</p><h3>Decisions</h3><ul><li>Omar will apply for associate PM roles at fintechs, not consulting.</li></ul><h3>Steps</h3><ul><li><strong>Omar</strong> · Rewrite the CV headline for product roles · due <span class="mono">Sun 13 Dec</span></li><li><strong>Omar</strong> · Book coffee chats with two PMs at fintechs · due <span class="mono">Thu 17 Dec</span></li><li><strong>Sara</strong> · Send her PRD template · due <span class="mono">Wed 9 Dec</span></li></ul><h3>Open questions</h3><ul><li>Does Omar\'s pricing-dashboard internship count as product experience?</li></ul></div>';
+  } else {
+    h+='<div class="ai ar" lang="ar"><div class="row between"><span class="badge ai">&#10022; mentorshape AI</span><span class="subtle">من النص المكتوب · العربية</span></div><h3 style="margin-top:10px">الملخص</h3><p>يريد عمر الانتقال من التدريب في التحليل إلى أدوار المنتج. اقترحت سارة التركيز على وظائف مدير منتج مساعد في شركات التقنية المالية بدل الاستشارات.</p><h3>الخطوات</h3><ul><li><strong>عمر</strong> · إعادة كتابة عنوان السيرة الذاتية لأدوار المنتج · <span class="mono">الأحد 13 ديسمبر</span></li><li><strong>سارة</strong> · إرسال نموذج وثيقة المنتج · <span class="mono">الأربعاء 9 ديسمبر</span></li></ul></div>';
+  }
+  h+='<div class="row" style="margin-bottom:16px"><button class="btn sim" onclick="S.notes.showAr=!S.notes.showAr;render()">'+(n.showAr?'Back to my version (English)':'See Omar\'s version (he reads Arabic)')+'</button></div>';
+  h+='<details class="card"><summary><strong>Transcript excerpt</strong> <span class="subtle">speaker labels, Arabic and English detected</span></summary><p class="mono" style="margin-top:12px">[19:06] Sara: What made you look at product?<br>[19:07] Omar: <span class="ar" lang="ar" style="display:inline">بصراحة</span> I liked the dashboard project more than the modelling.<br>[19:09] Sara: Then lead with that on your CV.</p></details>';
+  if(n.confirmed) h+='<div class="banner ok"><div><strong>&#10003; Confirmed by Sara.</strong> Waiting for Omar. Confirmed steps go to the plan.</div></div>';
+  else h+='<div class="row"><button class="btn primary" onclick="S.notes.confirmed=true;toast(\'Notes confirmed. Steps go to the plan once Omar confirms too.\');render()">Confirm notes</button><button class="btn" onclick="toast(\'Mock: every line is editable before you confirm.\')">Edit</button></div>';
+  return h;
+};
+
+SCREENS.typed=function(){
+  var s=S.session, h='';
+  h+='<div class="eyebrow">Session notes</div><h1>'+esc(s?s.title:'Session')+'</h1>';
+  var why=s&&s.minor?'Recording is not available because a participant is under 18.':(s&&s.notetaker==='stopped'?'Recording was stopped by '+esc(S.meet.stoppedBy)+' during the call.':'Not everyone agreed to recording, so there was no notetaker.');
+  h+='<div class="banner info"><div><strong>Typed notes.</strong> '+why+'<br><span class="muted">Write what you agreed. mentorshape AI can turn your notes into steps for both of you to confirm.</span></div></div>';
+  if(s&&s.notetaker==='stopped') h+='<p><span class="badge open">Open decision</span> <span class="subtle">Keep or delete the part recorded before the stop.</span></p>';
+  h+='<div class="card"><label for="typedNotes"><h3>Your notes</h3></label><textarea id="typedNotes" placeholder="What did you agree? What will each of you do next?" oninput="S.meet.typed=this.value">'+esc(S.meet.typed)+'</textarea><div class="row" style="margin-top:10px"><button class="btn primary" onclick="if(!S.meet.typed.trim()){toast(\'Write at least one line first.\');return}toast(\'Mock: mentorshape AI drafts steps from your typed notes (owned by 01-core-loop).\')">Turn into steps</button><span class="subtle">Private to you until you share.</span></div></div>';
+  return h;
+};
+
+SCREENS.profile=function(){
+  var p=S.profile, h='';
+  h+='<div class="eyebrow">Profile</div><h1>'+esc(me().name)+'</h1>';
+  h+='<div class="card"><div class="row between"><h3>Import your profile</h3></div><p class="muted">Bring in your headline, roles, education and skills. You review every field before anything is saved.</p><div class="row"><button class="btn primary" onclick="go(\'linkedin\')">Import from LinkedIn</button><button class="btn" onclick="toast(\'Mock: a CV upload opens the same review sheet. mentorshape AI reads the CV text.\')">Upload a CV</button></div></div>';
+  h+='<div class="card"><h3>Headline</h3><p>'+(p.headline?esc(p.headline):'<span class="subtle">Empty</span>')+'</p><h3>About</h3><p>'+(p.bio?esc(p.bio):'<span class="subtle">Empty</span>')+'</p><h3>Experience</h3>'+(p.work.length?'<ul>'+p.work.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'<p class="subtle">Empty</p>')+'<h3>Education</h3>'+(p.edu.length?'<ul>'+p.edu.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'<p class="subtle">Empty</p>')+'<h3>Skills</h3>'+(p.skills.length?'<p>'+p.skills.map(function(s){return '<span class="badge" style="margin:2px">'+esc(s)+'</span>'}).join('')+'</p>':'<p class="subtle">Empty</p>')+'</div>';
+  return h;
+};
+SCREENS.linkedin=function(){
+  return '<p class="subtle" style="text-align:center">Mock of LinkedIn\'s own sign-in screen</p><div class="gcard"><div style="color:#0a66c2;font-weight:700;font-size:20px">in</div><h2>mentorshape would like to</h2><div class="gscope">Use your name and photo</div><div class="gscope">Use the primary email address on your LinkedIn account</div><p style="font-size:12px;color:#5f6368">This is a one-time import. You can revoke access in LinkedIn settings.</p><div class="row" style="justify-content:flex-end"><button class="gbtn" onclick="go(\'profile\')">Cancel</button><button class="gbtn blue" style="background:#0a66c2;border-color:#0a66c2" onclick="openReview()">Allow</button></div></div>';
+};
+var IMPORT = {
+  basic:{label:'Name and photo',val:'Sara Al Mansoori',src:'From LinkedIn sign-in'},
+  headline:{label:'Headline',val:'Senior product manager, fintech, Dubai',src:'From your public profile page'},
+  bio:{label:'About',val:'I help analysts and engineers move into product. Eight years building payments products in the UAE.',src:'From your public profile page'},
+  work:{label:'Experience (2)',val:'Senior product manager, a Dubai fintech, 2021 to now · Product analyst, a regional bank, 2018 to 2021',src:'From your public profile page'},
+  edu:{label:'Education (1)',val:'BSc Computer Engineering, Al Noor University, 2014 to 2018',src:'From your public profile page'},
+  skills:{label:'Skills (4)',val:'Product discovery, Payments, SQL, Roadmapping',src:'From your public profile page'}
+};
+function openReview(){S.importSel={basic:true,headline:true,bio:true,work:true,edu:true,skills:true};go('review')}
+SCREENS.review=function(){
+  var h='<div class="eyebrow">Import from LinkedIn</div><h1>Review before saving</h1><p class="muted">Nothing is saved until you press Save. Untick anything you do not want.</p><p><span class="badge open">Open decision</span> <span class="subtle">Whether fields from the public profile page (scraped today) stay in scope.</span></p><div class="card">';
+  Object.keys(IMPORT).forEach(function(k){var it=IMPORT[k];h+='<label class="check"><input type="checkbox" '+(S.importSel[k]?'checked':'')+' onchange="S.importSel.'+k+'=this.checked"><span><strong>'+it.label+'</strong><br>'+esc(it.val)+'<br><span class="tag-src">'+it.src+'</span></span></label>'});
+  h+='</div><div class="row"><button class="btn primary" onclick="saveImport()">Save selected</button><button class="btn ghost" onclick="S.importSel=null;toast(\'Nothing was saved.\');go(\'profile\')">Cancel</button></div>';
+  return h;
+};
+function saveImport(){
+  var sel=S.importSel,p=S.profile,n=0;
+  if(sel.headline){p.headline=IMPORT.headline.val;n++}
+  if(sel.bio){p.bio=IMPORT.bio.val;n++}
+  if(sel.work){p.work=IMPORT.work.val.split(' · ');n++}
+  if(sel.edu){p.edu=[IMPORT.edu.val];n++}
+  if(sel.skills){p.skills=IMPORT.skills.val.split(', ');n++}
+  if(sel.basic)n++;
+  S.linkedin.status='imported';toast('Saved '+n+' sections. No LinkedIn token was kept.');go('profile');
+}
+
+function askDisconnect(){
+  var h='<h2>Disconnect Google?</h2><p>We remove mentorshape\'s access and stop syncing at once.</p><p class="muted">Sessions already booked stay in your Google Calendar and in your guests\' calendars, but changes made in mentorshape will no longer update them.</p><label class="check"><input type="checkbox" id="delData" checked><span><strong>Also delete my synced data</strong><br><span class="subtle">Busy times and copies of session events stored by mentorshape. Your sessions in mentorshape stay.</span></span></label><div class="row" style="margin-top:16px"><button class="btn danger" onclick="doDisconnect()">Disconnect</button><button class="btn ghost" onclick="closeSheet()">Keep connected</button></div>';
+  openSheet(h);
+}
+function doDisconnect(){
+  var del=$('delData').checked;closeSheet();
+  S.google.status='none';S.google.granted=[];S.google.lastSync=null;S.extraBusy=[];
+  toast('Google disconnected. Access removed.'+(del?' Synced data deleted.':' Synced data kept until you delete it.')+' Booked sessions stay in both calendars.');
+  render();
+}
+
+// ---------- Flows ----------
+function startFlow(n){
+  S=fresh();S.flow=n;var f=FLOWS.filter(function(x){return x.n===n})[0];
+  if(n===1){}
+  if(n===2||n===4||n===6||n===8){S.google.status='connected';S.google.granted=['busy','events'];S.google.lastSync='2 min ago'}
+  if(n===3||n===5||n===7||n===9||n===10||n===11){S.google.status='connected';S.google.granted=['busy','events'];S.google.lastSync='2 min ago'}
+  if(n===8){S.mentee='layla'}
+  if(n===3){S.session=makeSession({consents:{sara:'granted',omar:'granted'}})}
+  if(n===4){S.session=makeSession({consents:{sara:'granted',omar:'pending'}})}
+  if(n===5){S.session=makeSession({consents:{sara:'granted',omar:'granted'},notetaker:'done'})}
+  if(n===6){S.session=makeSession({consents:{sara:'granted',omar:'pending'}})}
+  if(n===7){S.session=makeSession({consents:{sara:'granted',omar:'pending'}})}
+  if(n===10){S.session=makeSession({consents:{sara:'granted',omar:'granted'}})}
+  if(n===11){S.google.status='expired';S.google.lastSync='11:40'}
+  S.role=f.role;S.viewer=f.role==='mentor'?'sara':S.mentee;S.screen=f.start;
+  if(window.innerWidth<860) $('flowsBox').open=false;
+  render();window.scrollTo(0,0);
+}
+function renderFlows(){
+  $('flowList').innerHTML=FLOWS.map(function(f){return '<button type="button" class="flow-btn'+(f.edge?' edge':'')+'" aria-pressed="'+(S.flow===f.n)+'" onclick="startFlow('+f.n+')"><b>'+f.n+'. '+esc(f.name)+'</b><span class="subtle">Covers '+f.covers+'</span></button>'}).join('')+'<button type="button" class="flow-btn" onclick="S=fresh();render()"><b>Reset to empty state</b><span class="subtle">Nothing connected, no sessions</span></button>';
+}
+function renderHint(){
+  var el=$('hint'),t=S.flow&&HINTS[S.flow]&&HINTS[S.flow][S.screen];if(typeof t==='function')t=t();
+  if(t){el.innerHTML='Flow '+S.flow+' · '+t;el.classList.add('show')} else {el.classList.remove('show');el.innerHTML=''}
+}
+function render(){renderNav();renderFlows();renderHint();$('screen').innerHTML=(SCREENS[S.screen]||SCREENS.accounts)()}
+
+S=fresh();render();
+window.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
+</script>
+</body>
+</html>

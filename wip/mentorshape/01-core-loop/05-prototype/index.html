@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mentorshape · 01 core loop · prototype</title>
+<style>
+:root{--midnight:#1a1550;--m700:#2a2470;--sky:#9dc4ff;--lime:#e2f79e;--blush:#ffdce3;--ember:#ff5122;--ember-t:#b3320b;--onm:#f3f3fa;--s100:#f3f3fa;--s000:#fff;--s200:#e8e8f3;--ink:#1a1550;--muted:#4f4c78;--subtle:#64618c;--line:#dcdbea;--ls:#7f7ca8;--focus:#c2380d;--ok:#17704a;--warn:#8a5300;--bad:#bf2a1f;--rsm:8px;--rmd:12px;--rlg:20px;--rxl:28px;--pill:999px;--float:0 1px 2px rgba(26,21,80,.08),0 12px 32px rgba(26,21,80,.14);--sans:"Instrument Sans","IBM Plex Sans Arabic","Helvetica Neue",Arial,sans-serif;--mono:"DM Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;--ar:"IBM Plex Sans Arabic","Instrument Sans",Tahoma,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--s100);color:var(--ink);font:400 15px/22px var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1{font-size:32px;line-height:34px;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+h3{font-size:15px;line-height:20px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 8px}
+.eyebrow{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;font-weight:500;letter-spacing:.02em}
+.num{font-family:var(--mono);font-size:40px;line-height:40px;font-weight:500;letter-spacing:-.02em}
+.muted{color:var(--muted)}.subtle{color:var(--subtle)}.small{font-size:13px;line-height:18px}
+.ar{font-family:var(--ar);letter-spacing:0!important;text-transform:none!important;line-height:1.6}
+/* top chrome */
+#top{background:var(--midnight);color:var(--onm);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#top .brand{display:flex;align-items:center;gap:8px;font-weight:600}
+#top label{font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#top select{background:var(--m700);color:var(--onm);border:1.5px solid var(--ls);border-radius:var(--pill);padding:4px 10px}
+#top .clock{font-family:var(--mono);font-size:12px;margin-inline-start:auto}
+#flowsBox{background:var(--s000);border-bottom:1px solid var(--line)}
+#flowsBox>summary{cursor:pointer;padding:10px 16px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+#flowsBox>summary::before{content:"+";font-family:var(--mono);display:inline-block;width:14px}
+#flowsBox[open]>summary::before{content:"\2212"}
+.flowgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;padding:0 16px 12px}
+.flowgrid button{text-align:start;background:var(--s100);border:1px solid var(--line);border-radius:var(--rsm);padding:6px 10px;cursor:pointer;font-size:13px;line-height:18px}
+.flowgrid button:hover{background:var(--s200)}
+.flowgrid button.on{border-color:var(--midnight);background:var(--s200)}
+#hint{display:none;background:var(--lime);color:var(--ink);padding:8px 16px;font-weight:600;font-size:14px}
+#hint.show{display:block}
+/* shell */
+.shell{display:flex;min-height:70vh}
+#side{width:248px;flex:none;background:var(--midnight);color:var(--onm);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+#side button{background:none;border:0;color:var(--onm);text-align:start;padding:9px 12px;border-radius:var(--pill);cursor:pointer;font-weight:600}
+#side button.on{background:var(--onm);color:var(--midnight)}
+#side .who{padding:8px 12px 14px;font-size:13px;opacity:.9}
+main{flex:1;min-width:0;padding:24px;max-width:1200px}
+#bottom{display:none}
+@media (max-width:760px){#side{display:none}main{padding:16px 16px 90px}#bottom{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--s000);border-top:1px solid var(--line);justify-content:space-around;padding:6px 4px;z-index:5}#bottom button{background:none;border:0;font-size:11px;font-weight:600;padding:6px 4px;border-radius:var(--rsm);color:var(--muted);cursor:pointer;min-width:52px}#bottom button.on{color:var(--ink);background:var(--s200)}h1{font-size:26px;line-height:30px}}
+/* parts */
+.card{background:var(--s000);border:1px solid var(--line);border-radius:var(--rmd);padding:24px;margin-bottom:16px}
+@media (max-width:760px){.card{padding:16px}}
+.panel{border-radius:var(--rlg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid2>*,.grid3>*{min-width:0}main{overflow-wrap:anywhere}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack>*+*{margin-top:12px}
+.btn{border-radius:var(--pill);padding:10px 18px;font-weight:600;border:1.5px solid var(--ls);background:var(--s000);cursor:pointer;line-height:20px}
+.btn.primary{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.btn.ember{background:var(--ember);color:var(--midnight);border-color:var(--ember)}
+.btn.sm{padding:5px 12px;font-size:13px;line-height:16px}
+.btn.ghost{border-color:transparent;background:none;text-decoration:underline;padding-inline:4px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.full{width:100%}
+.mock{border:1.5px dashed var(--ls);background:var(--s100);color:var(--muted);border-radius:var(--pill);padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.mock::before{content:"Mock: "}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:var(--pill);padding:3px 10px;font-size:13px;line-height:16px;font-weight:600;background:var(--s200)}
+.tag.sky{background:var(--sky)}.tag.lime{background:var(--lime)}.tag.blush{background:var(--blush)}
+.tag.ok{background:none;color:var(--ok);padding:0}.tag.warn{background:none;color:var(--warn);padding:0}.tag.bad{background:none;color:var(--bad);padding:0}
+.ai{background:var(--blush);color:var(--ink);border-radius:var(--rmd);padding:16px}
+.aibadge{display:inline-flex;align-items:center;gap:4px;background:var(--s000);border-radius:var(--pill);padding:2px 8px;font-size:12px;font-weight:600}
+.fld{display:block;margin-bottom:12px}
+.fld>span{display:block;font-weight:600;margin-bottom:4px}
+input[type=text],input[type=email],input[type=number],select,textarea{width:100%;border:1.5px solid var(--ls);border-radius:var(--rsm);padding:9px 10px;background:var(--s000)}
+textarea{min-height:90px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--ls);background:var(--s000);border-radius:var(--pill);padding:5px 12px;cursor:pointer;font-size:13px;font-weight:600}
+.chip.on{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.seg{display:inline-flex;background:var(--s200);border-radius:var(--pill);padding:3px}
+.seg button{border:0;background:none;border-radius:var(--pill);padding:6px 14px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--midnight);color:#fff}
+.avatar{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.avatar.lg{width:88px;height:88px;font-size:28px;border:4px solid var(--s000)}
+.slot{border:1.5px solid var(--ls);background:var(--s000);border-radius:var(--rsm);padding:8px 10px;cursor:pointer;font-family:var(--mono);font-size:13px}
+.slot.on{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.list>*{border-top:1px solid var(--line);padding:12px 0}.list>*:first-child{border-top:0;padding-top:0}
+.cover{border-radius:var(--rlg) var(--rlg) 0 0;height:120px;position:relative;overflow:hidden}
+.ol{max-width:560px;margin:0 auto}
+.olwrap{background:var(--midnight);border-radius:var(--rlg);padding:24px 12px}
+.olbody{background:var(--s000);border-radius:0 0 var(--rlg) var(--rlg);padding:0 20px 20px}
+.feat{border-radius:var(--rmd);padding:10px 12px}
+.blockrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--rmd);padding:8px 10px;margin-bottom:8px;background:var(--s000)}
+.blockrow.hidden{opacity:.5}
+.week{display:flex;gap:6px}
+.week span{flex:1;height:34px;border-radius:var(--rsm);background:var(--s200);display:flex;align-items:center;justify-content:center;font-size:11px;font-family:var(--mono)}
+.week span.done{background:var(--lime)}.week span.now{background:var(--ember);color:var(--midnight)}
+.prog{height:8px;border-radius:var(--pill);background:var(--s200);overflow:hidden}.prog>i{display:block;height:100%;background:var(--midnight)}
+.banner{border-radius:var(--rmd);padding:12px 14px;margin-bottom:16px;border:1px solid var(--line);background:var(--s000);display:flex;gap:10px;align-items:flex-start}
+.banner.warn{border-color:var(--warn)}.banner.ok{border-color:var(--ok)}.banner.bad{border-color:var(--bad)}
+.empty{border:1px dashed var(--ls);border-radius:var(--rmd);padding:16px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:14px 14px}
+.empty>div{background:var(--s100);display:inline-block;padding:6px 10px;border-radius:var(--rsm)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted)}
+.tabs button.on{color:var(--ink);border-color:var(--midnight)}
+.email{max-width:600px;background:var(--s000);border:1px solid var(--line);border-radius:var(--rmd);overflow:hidden}
+.email .eh{background:var(--s200);padding:10px 16px;font-size:13px}
+.email .eb{padding:20px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--midnight);color:#fff;padding:10px 16px;border-radius:var(--pill);box-shadow:var(--float);z-index:20;font-weight:600;font-size:14px;max-width:90vw}
+#evlog{margin:16px;background:var(--s000);border:1px solid var(--line);border-radius:var(--rmd)}
+#evlog summary{padding:10px 14px;cursor:pointer;font-weight:600}
+#evlog ol{margin:0;padding:0 14px 12px 34px;font-family:var(--mono);font-size:12px;max-height:220px;overflow:auto}
+.rec{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ember-t)}
+.rec i{width:10px;height:10px;border-radius:50%;background:var(--ember);display:inline-block;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.rec i{animation:none}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--ls);border-top-color:var(--midnight);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.stars button{border:1.5px solid var(--ls);background:var(--s000);width:36px;height:36px;border-radius:var(--rsm);cursor:pointer;font-family:var(--mono);margin-inline-end:4px}
+.stars button.on{background:var(--midnight);color:#fff}
+.hero{background:var(--midnight);color:var(--onm);border-radius:var(--rlg);padding:48px 32px;position:relative;overflow:hidden}
+@media (max-width:760px){.hero{padding:32px 20px}}
+.hero h1{font-size:48px;line-height:48px;letter-spacing:-.025em;max-width:520px}
+@media (max-width:760px){.hero h1{font-size:34px;line-height:36px}}
+.claim{display:flex;background:var(--s000);border-radius:var(--pill);padding:4px;max-width:460px;margin-top:20px}
+.claim span{color:var(--muted);padding:8px 0 8px 14px;font-family:var(--mono);font-size:13px;align-self:center;white-space:nowrap}
+.claim input{border:0;flex:1;min-width:60px;padding:8px 4px;background:none}
+.rolecard{border:1.5px solid var(--line);border-radius:var(--rmd);padding:16px;cursor:pointer;background:var(--s000);text-align:start;width:100%}
+.rolecard.on{border-color:var(--midnight);box-shadow:inset 0 0 0 1.5px var(--midnight)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td{padding:6px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="brand"><svg width="28" height="22" viewBox="0 0 64 48" aria-hidden="true"><path d="M6 46V30a10 10 0 0 1 20 0v16" stroke="#f3f3fa" stroke-width="6" fill="none"/><path d="M26 46V18a14 14 0 0 1 28 0v28" stroke="#9dc4ff" stroke-width="6" fill="none"/><circle cx="16" cy="11" r="4.5" fill="#ff5122"/></svg>mentorshape <span class="small" style="opacity:.75">· 01 core loop prototype</span></div>
+  <label>Viewing as <select id="persona" aria-label="Viewing as"></select></label>
+  <span class="clock" id="clock"></span>
+</div>
+<details id="flowsBox" open>
+  <summary>Try these flows</summary>
+  <div class="flowgrid" id="flowgrid"></div>
+</details>
+<div id="hint" role="status" aria-live="polite"></div>
+<div class="shell">
+  <nav id="side" aria-label="Main"></nav>
+  <main id="app" tabindex="-1"></main>
+</div>
+<nav id="bottom" aria-label="Main mobile"></nav>
+<details id="evlog"><summary>Events logged (F33) · <span id="evcount">0</span></summary><ol id="evlist"></ol></details>
+<div id="toastHost"></div>
+
+<script>
+(function(){
+'use strict';
+var H = 3600e3, D = 24*H, MIN = 60e3;
+var T0 = Date.UTC(2026,11,10,5,0); // Thu 10 Dec 2026 09:00 GST
+var TZ = {'Asia/Dubai':'Dubai (GST, UTC+4)','Europe/London':'London (GMT, UTC+0)','Asia/Riyadh':'Riyadh (AST, UTC+3)'};
+function fmt(ms,tz,o){return new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:tz},o)).format(new Date(ms));}
+function fDay(ms,tz){return fmt(ms,tz,{weekday:'short',day:'numeric',month:'short'});}
+function fTime(ms,tz){return fmt(ms,tz,{hour:'2-digit',minute:'2-digit',hour12:false});}
+function fFull(ms,tz){return fDay(ms,tz)+' · '+fTime(ms,tz);}
+function tzShort(tz){return {'Asia/Dubai':'GST','Europe/London':'GMT','Asia/Riyadh':'AST'}[tz]||tz;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+
+var SPARK='<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" fill="currentColor"/></svg>';
+var FLAME='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 2 4 1-2 1-5 1-8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>';
+var CHECK='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var WARN='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z M12 10v5 M12 18v.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+function aib(lang){return '<span class="aibadge">'+SPARK+(lang==='ar'?' ذكاء mentorshape':' mentorshape AI')+'</span>';}
+function arches(color){return '<svg viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid slice" width="100%" height="100%" aria-hidden="true"><rect width="400" height="120" fill="#1a1550"/><path d="M230 140V80a45 45 0 0 1 90 0v60" stroke="'+color+'" stroke-width="26" fill="none"/><path d="M320 140V40a60 60 0 0 1 120 0v100" stroke="'+color+'" stroke-width="26" fill="none" opacity=".85"/><circle cx="275" cy="22" r="10" fill="#ff5122"/></svg>';}
+
+/* ---------- people ---------- */
+var PEOPLE = {
+  omar:{name:'Omar Al Hashimi',ar:'عمر الهاشمي',role:'mentee',lang:'en',tz:'Asia/Dubai',email:'omar.h@dunes.ac.ae',headline:'BBA 2027 at Dunes University · moving into product',bio:'Final-year business student. Strong in analytics coursework, no product job yet. Looking for someone who made the analyst-to-PM move.',tags:['product','fintech','analytics'],langs:['English','Arabic'],aff:'Dunes University · Student · Class of 2027',color:'var(--lime)'},
+  sara:{name:'Sara Haddad',role:'mentor',paid:true,lang:'en',tz:'Europe/London',email:'sara@haddad.studio',headline:'Senior product manager at a London fintech · ex-analyst',bio:'I help first-time PMs land their first role without spraying applications. I moved from analyst to PM by owning one small feature end to end.',tags:['product','fintech','interviews'],langs:['English'],aff:'',color:'var(--sky)'},
+  hamad:{name:'Hamad Al Mansoori',ar:'حمد المنصوري',role:'mentor',lang:'ar',tz:'Asia/Dubai',email:'hamad.m@alumni.dunes.ac.ae',headline:'Product lead at a Dubai logistics start-up · Dunes alumni 2016',bio:'Volunteer mentor. I give one 30-minute call every two weeks to Dunes students who want to move into product.',tags:['product','logistics','case studies'],langs:['Arabic','English'],aff:'Dunes University · Alumni · 2016',color:'var(--sky)'},
+  dev:{name:'Dev Raman',role:'reverse',lang:'en',tz:'Asia/Dubai',email:'dev@raman.dev',headline:'Builds AI workflows · teaches leaders the tools I use every day',bio:'23. I teach senior people AI tools in exchange for career advice.',tags:['AI tools','automation','prompting'],langs:['English','Hindi'],aff:'',color:'var(--sky)'},
+  mariam:{name:'Mariam Al Suwaidi',ar:'مريم السويدي',role:'mentor',lang:'ar',tz:'Asia/Dubai',headline:'UX research lead at a government digital team',tags:['UX research','interviews'],langs:['Arabic','English'],aff:'Dunes University · Alumni · 2013',color:'var(--sky)',availWeek:false},
+  aisha:{name:'Aisha Rahman',role:'mentor',lang:'en',tz:'Asia/Dubai',headline:'Moved from data analyst to PM at a UAE bank',tags:['product','banking','analytics'],langs:['English','Urdu'],aff:'',color:'var(--sky)',availWeek:true},
+  yousef:{name:'Yousef Khan',role:'mentor',lang:'en',tz:'Asia/Dubai',headline:'Founder, B2B SaaS · hires first PMs',tags:['startups','hiring','product'],langs:['English'],aff:'',color:'var(--sky)',availWeek:true},
+  layla:{name:'Layla Mansour',role:'mentee',lang:'en',tz:'Europe/London',email:'layla.mansour@mail.co.uk',headline:'',color:'var(--lime)'}
+};
+PEOPLE.sara.availWeek=true;PEOPLE.hamad.availWeek=true;PEOPLE.dev.availWeek=true;
+var PERSONAS=[['omar','Omar · mentee'],['sara','Sara · mentor (paid)'],['hamad','Hamad · mentor (volunteer)'],['dev','Dev · reverse mentor'],['visitor','Visitor (signed out)'],['layla','Layla · guest visitor']];
+function initials(id){var n=PEOPLE[id]?PEOPLE[id].name:'?';return n.split(' ').map(function(x){return x[0];}).slice(0,2).join('');}
+function av(id,cls){var p=PEOPLE[id]||{};return '<span class="avatar '+(cls||'')+'" style="background:'+(p.color||'var(--s200)')+'">'+esc(initials(id))+'</span>';}
+function nm(id){return PEOPLE[id]?PEOPLE[id].name:id;}
+function first(id){return nm(id).split(' ')[0];}
+
+/* ---------- content ---------- */
+var GOAL_OMAR={words:'I want to get into product management, maybe at a startup or a fintech. Not sure where to start.',outcome:'Land an associate PM or product internship offer by 15 May 2027.',measure:'At least 3 product interviews and 1 offer.',date:'2027-05-15',privacy:'public',milestones:[{t:'Pick 3 target teams and find one PM at each',d:'2027-01-10',done:true},{t:'Write one product case study',d:'2027-02-07',done:false},{t:'Do 3 mock product interviews',d:'2027-03-14',done:false},{t:'Apply to 10 roles with a referral for 3',d:'2027-04-11',done:false}]};
+var REASONS={
+  hamad:['Moved from analyst to product lead, the move you want','Same BBA programme at Dunes University (class of 2016)','Speaks Arabic and English, like you'],
+  sara:['Hires associate PMs at a fintech, one of your target areas','Free 30-minute intro this week'],
+  aisha:['Moved from data analyst to PM at a bank','Free intro with 2 openings this week'],
+  yousef:['Founder who hires first PMs at a start-up'],
+  mariam:['UX research lead: strong on user interviews, your milestone 2'],
+  dev:['Teaches AI tools upward: could help you prototype your case study']
+};
+var FIT_AR={summary:'عمر طالب إدارة أعمال (دفعة 2027) يريد عرض تدريب أو وظيفة مدير منتج مبتدئ بحلول 15 مايو 2027.',points:['انتقلت من محلل إلى قائد منتج، وهو الانتقال الذي يريده (الخبرة)','من نفس برنامج إدارة الأعمال في جامعة دونز (الانتماء)','يستطيع الالتزام بساعتين أسبوعيًا (التزام المتدرب)']};
+var FIT_EN={summary:'Omar, BBA 2027, wants an associate PM or product internship offer by 15 May 2027.',points:['You moved from analyst to product lead, the move he wants (experience)','Same BBA programme at Dunes University (affiliation)','Can commit 2 hours a week (mentee commitment)']};
+function draftNote(to){
+  if(to==='hamad')return 'Hi Hamad, I am Omar, a BBA student at Dunes University (class of 2027). My goal is to land an associate PM or product internship offer by 15 May 2027. You moved from analyst to product lead, which is the move I want to make. I would like to apply for your 1-month cycle, "Your first product case study in 4 weeks". I can commit about 2 hours a week. Thank you for considering it.';
+  return 'Hi '+first(to)+', I am Omar, a BBA student at Dunes University (class of 2027). My goal is an associate PM offer by 15 May 2027. I would value 30 minutes on how you moved into product. I can work around your time.';
+}
+var NOTES={
+  sara:{en:{summary:'Omar wants an associate PM or product internship offer by 15 May 2027. Sara suggested he stop applying broadly and pick 3 fintech teams. She explained how she moved from analyst to PM by owning one small feature end to end.',decisions:['Focus applications on 3 fintech teams instead of 20 companies.'],steps:[{t:'Write a one-page case study on a payments app you use',o:'omar',d:7},{t:'Shortlist 3 fintech teams and find one PM at each',o:'omar',d:5},{t:'Send Omar the case study template she used',o:'sara',d:3}],questions:['Is a London internship realistic with a UAE visa timeline?'],milestone:'Write one product case study'}},
+  hamad:{en:{summary:'Hamad reviewed Omar\'s first case study. The idea is good but it has no clear success metric. They agreed Omar rewrites the metrics section before the next session.',decisions:['Use one metric: checkout completion rate.'],steps:[{t:'Rewrite the metrics section of the case study',o:'omar',d:3},{t:'Introduce Omar to a PM on his team',o:'hamad',d:7}],questions:['Is one metric enough for a junior PM interview?'],milestone:'Write one product case study'},
+         ar:{summary:'راجع حمد مع عمر أول دراسة حالة كتبها. الفكرة جيدة لكن ينقصها مقياس نجاح واضح. اتفقا على أن يعيد عمر كتابة قسم المقاييس قبل الجلسة القادمة.',decisions:['التركيز على مقياس واحد: نسبة إكمال الدفع.'],steps:[{t:'إعادة كتابة قسم المقاييس في دراسة الحالة',o:'omar',d:3},{t:'تعريف عمر على مديرة منتج في الفريق',o:'hamad',d:7}],questions:['هل يكفي مقياس واحد لمقابلة مدير منتج مبتدئ؟'],milestone:'كتابة دراسة حالة منتج واحدة'}},
+  aisha:{en:{summary:'',decisions:[],steps:[],questions:[],milestone:''}}
+};
+var TYPED={hamad:'راجعنا دراسة الحالة الأولى. يحتاج عمر إلى مقياس واضح: نسبة إكمال الدفع. سأعرّفه على مديرة منتج في فريقنا خلال أسبوع.',omar:'Hamad said my case study needs one clear metric. He will intro me to a PM on his team. Redo the metrics section by Sunday.'};
+
+/* ---------- state ---------- */
+var S, FLOW=null;
+function base(){
+  return {
+    me:'omar',screen:'home',p:{},now:T0,flags:{paid:false,modelDown:false},
+    signedIn:{omar:true,sara:true,hamad:true,dev:true,layla:false},
+    fresh:{},dismissed:{},
+    checklist:{omar:{photo:true,headline:true,goal:true,onelink:true,share:true,calendar:false},hamad:{photo:true,headline:true,offer:true,calendar:true,onelink:true,share:true},sara:{photo:true,headline:true,offer:true,calendar:true,onelink:true,share:true},dev:{photo:true,headline:true,offer:true,calendar:false,onelink:true,share:false}},
+    goal:{omar:clone(GOAL_OMAR)},
+    ol:{
+      omar:{published:true,mode:'mentee',blocks:[{id:'b1',type:'goal',title:'My goal: associate PM offer by May 2027',hidden:false,featured:true},{id:'b2',type:'social',title:'LinkedIn',hidden:false,featured:false},{id:'b3',type:'link',title:'Case study draft (Notion)',hidden:false,featured:false}],vis:{aff:true,year:true,langs:true,goal:true}},
+      sara:{published:true,mode:'mentor',blocks:[{id:'s1',type:'offer',title:'Free 30-minute intro',hidden:false,featured:true},{id:'s2',type:'social',title:'LinkedIn',hidden:false,featured:false},{id:'s3',type:'link',title:'My talk: analyst to PM in 12 months',hidden:false,featured:false}],vis:{aff:true,year:true,langs:true,goal:true}},
+      hamad:{published:true,mode:'mentor',blocks:[{id:'h1',type:'offer',title:'Your first product case study in 4 weeks',hidden:false,featured:true},{id:'h2',type:'social',title:'LinkedIn',hidden:false,featured:false},{id:'h3',type:'link',title:'Old portfolio (2019)',hidden:false,featured:false}],vis:{aff:true,year:true,langs:true,goal:true}},
+      dev:{published:true,mode:'mentor',blocks:[{id:'d1',type:'offer',title:'Your first AI workflow in 45 minutes',hidden:false,featured:true},{id:'d2',type:'social',title:'GitHub',hidden:false,featured:false}],vis:{aff:true,year:true,langs:true,goal:true}}
+    },
+    offers:[
+      {id:'o_sara_intro',owner:'sara',type:'session',title:'Free 30-minute intro',outcome:'Leave with your next 3 moves into product',lengths:[30],price:0},
+      {id:'o_sara_review',owner:'sara',type:'session',title:'CV and portfolio review',outcome:'A CV that gets you PM interviews',lengths:[60],price:350,paid:true},
+      {id:'o_sara_cycle',owner:'sara',type:'cycle',title:'3 months to your first PM role',months:3,price:900,paid:true},
+      {id:'o_hamad_cycle',owner:'hamad',type:'cycle',title:'Your first product case study in 4 weeks',months:1,perMonth:2,price:0},
+      {id:'o_hamad_intro',owner:'hamad',type:'session',title:'Free 30-minute intro',lengths:[30],price:0},
+      {id:'o_aisha_intro',owner:'aisha',type:'session',title:'Free 30-minute intro',lengths:[30],price:0},
+      {id:'o_yousef_intro',owner:'yousef',type:'session',title:'Free 30-minute intro',lengths:[30],price:0},
+      {id:'o_mariam_intro',owner:'mariam',type:'session',title:'Free 30-minute intro',lengths:[30],price:0},
+      {id:'o_dev_ai',owner:'dev',type:'session',title:'Your first AI workflow in 45 minutes',lengths:[45],price:0}
+    ],
+    requests:[],sessions:[],steps:[],collabs:{},
+    streak:{omar:{run:5,step:false,session:false},sara:{run:3,kept:true,why:''},hamad:{run:2,kept:true,why:''},dev:{run:0}},
+    digest:{omar:'weekly',sara:'daily',hamad:'weekly',dev:'weekly'},
+    notRelevant:[],events:[],draft:{},toast:''
+  };
+}
+function addCollab(id,mentee,mentor,offer,start){S.collabs[id]={id:id,mentee:mentee,mentor:mentor,offer:offer,start:start,thread:[{from:mentor,t:'Welcome. Send me your case study draft before our first call.'},{from:mentee,t:'Done, it is in Files.'}]};}
+function addSession(o){var s=Object.assign({id:'s'+(S.sessions.length+1),len:30,st:'before',rec:{},typed:{},notes:null,conf:{},edited:{},fb:{},readyAt:null,auto:false,held:false},o);S.sessions.push(s);return s;}
+function sess(id){for(var i=0;i<S.sessions.length;i++)if(S.sessions[i].id===id)return S.sessions[i];return null;}
+function other(s,me){return me===s.mentee?s.mentor:s.mentee;}
+function readerLang(id){return PEOPLE[id]&&PEOPLE[id].lang==='ar'?'ar':'en';}
+function roleOf(id){if(id==='visitor')return 'visitor';return PEOPLE[id]?PEOPLE[id].role:'visitor';}
+function ev(name,source){S.events.push({n:name,role:roleOf(S.me),src:source||'app',plat:(window.innerWidth<=760?'mobile web':'web'),t:S.now});renderLog();}
+function toast(t){S.toast=t;}
+
+/* ---------- flows ---------- */
+var FLOWS=[
+ {n:1,name:'Mentee: sign up, sharpen your goal, publish your OneLink',setup:function(){S.me='visitor';S.signedIn.omar=false;S.fresh.omar=true;delete S.goal.omar;S.ol.omar={published:false,mode:'mentee',blocks:[{id:'b2',type:'social',title:'LinkedIn',hidden:false,featured:false},{id:'b3',type:'link',title:'Case study draft (Notion)',hidden:false,featured:false}],vis:{aff:true,year:true,langs:true,goal:true}};S.checklist.omar={photo:false,headline:false,goal:false,onelink:false,share:false,calendar:false};S.streak.omar={run:0,step:false,session:false};go('landing');},
+  hints:{landing:'Type a handle (try "sara" to see a taken one, then "omar") and press Claim your link.',signup:'Choose "Email me a sign-in link". The date of birth is the age gate.',magic:'Open the mock email link.',role:'Pick Mentee and continue.',goal:'Press "Fill with Omar\'s words", then Sharpen with mentorshape AI. Edit a milestone, set privacy, save.',home:'This is the empty home with the checklist. Press "Set up your OneLink".',editor:'Turn off "Graduation year" under field visibility, then press Publish.',onelink:'Done: Omar\'s OneLink is public in mentee mode with his goal and an "Offer to mentor" button.'}},
+ {n:2,name:'Mentor: set up, create a first free offer, share your OneLink',setup:function(){S.me='hamad';S.fresh.hamad=true;S.ol.hamad.published=false;S.offers=S.offers.filter(function(o){return o.owner!=='hamad';});S.checklist.hamad={photo:true,headline:true,offer:false,calendar:false,onelink:false,share:false};S.streak.hamad={run:0,kept:true,why:''};go('role');},
+  hints:{role:'Pick Mentor and continue.',mentorSetup:'Pick topics, connect the calendar, then press Create your first offer.',offerNew:'This is a free cycle offer (paid is flagged off). Press Save offer.',editor:'Add a link block, move it to the top with the up arrow, hide "Old portfolio (2019)", then Publish.',onelink:'Press Share your OneLink.',share:function(){return S.draft.copied?'Done: the link is copied and onelink_shared is in the event log.':'Press Copy link. Done when the event onelink_shared appears in the log.';}}},
+ {n:3,name:'Mentee: find a match with reasons, send a request with a drafted note',setup:function(){S.me='omar';go('discover');},
+  hints:{discover:'Read the AI reasons. Press "Not relevant" on Yousef, then Request on Hamad\'s cycle.',request:'Wait for the drafted note, edit a word, then press Send request.',home:'Done: the request shows as sent, waiting for Hamad (7 days to reply).'}},
+ {n:4,name:'Mentor: read the fit summary in Arabic, accept the request',setup:function(){S.me='hamad';S.requests.push({id:'r1',from:'omar',to:'hamad',offer:'o_hamad_cycle',note:draftNote('hamad'),status:'pending',sent:S.now-3*H,nudged:false,commit:'2 hours a week'});go('inbox');},
+  hints:{inbox:'Read the fit summary (in Hamad\'s language), then press Accept.',accept:'Check the terms and press Confirm and start.',cycle:'Done: the collab is active and the cycle space is open.'}},
+ {n:5,name:'Mentee: book a session in your own time zone, then reschedule',setup:function(){S.me='omar';go('onelink',{h:'sara'});},
+  hints:{onelink:'Press Book on Sara\'s free 30-minute intro.',book:'Times show in your time zone (Dubai). Try the time zone menu, pick a slot, then Confirm booking.',booked:function(){return S.p.res?'Done: the session moved to the new time and both calendars updated.':'Press Reschedule, pick another slot and confirm. Done when the rescheduled time shows.';}}},
+ {n:6,name:'Mentee: consent to recording, get AI notes, confirm, see steps in your plan',setup:function(){S.me='omar';addCollab('c_sara','omar','sara','o_sara_intro',S.now-D);var s=addSession({mentee:'omar',mentor:'sara',offer:'o_sara_intro',collab:'c_sara',at:S.now+5*MIN,tpl:'sara'});go('session',{id:s.id});},
+  hints:{'session:before':'Read the pre-session brief, then press Join session.','session:lobby':'Press "I agree to recording", then the mock control for Sara.','session:live':'Press End session.','session:writing':'mentorshape AI is writing the notes.','session:ready':'Edit a step if you like, press Confirm notes, then the mock control for Sara.','session:confirmed':'Press Open your plan. Done when the new steps show in the plan.',cycle:'Done: confirmed steps are in the plan with owners and due dates.'}},
+ {n:7,name:'Mentor: run a session with typed notes, get AI notes in Arabic',setup:function(){S.me='hamad';addCollab('c_hamad','omar','hamad','o_hamad_cycle',S.now-7*D);var s=addSession({mentee:'omar',mentor:'hamad',offer:'o_hamad_cycle',collab:'c_hamad',at:S.now+2*MIN,tpl:'hamad',st:'lobby'});go('session',{id:s.id});},
+  hints:{'session:lobby':'Press "No recording, use typed notes".','session:typed':'Press "Insert sample notes", then End session.','session:writing':'mentorshape AI is writing the notes.','session:ready':'The notes are in Arabic, Hamad\'s language. Press confirm, then the mock control for Omar.','session:confirmed':'Done: notes confirmed by both, steps added to the plan.'}},
+ {n:8,name:'Mentee: give two-way feedback to unlock the next session',setup:function(){S.me='omar';addCollab('c_hamad','omar','hamad','o_hamad_cycle',S.now-7*D);var s=addSession({mentee:'omar',mentor:'hamad',offer:'o_hamad_cycle',collab:'c_hamad',at:S.now-2*D,tpl:'hamad',st:'confirmed',held:true,notes:clone(NOTES.hamad),conf:{omar:S.now-2*D+H,hamad:S.now-2*D+2*H},readyAt:S.now-2*D+5*MIN});pushSteps(s);go('cycle',{c:'c_hamad'});},
+  hints:{cycle:'Press "Plan next session". It is blocked until both of you give feedback.','session:confirmed':'Give usefulness and honesty ratings and submit. Then use the mock control for Hamad.',book:'Done: the next session in the cycle can be booked.'}},
+ {n:9,name:'Mentee: keep a weekly streak that is at risk',setup:function(){S.me='omar';S.now=Date.UTC(2026,11,11,6,0);S.streak.omar={run:5,step:false,session:false};addCollab('c_hamad','omar','hamad','o_hamad_cycle',S.now-7*D);S.steps.push({id:'st1',collab:'c_hamad',owner:'omar',title:'Rewrite the metrics section of the case study',due:S.now+2*D,done:false},{id:'st2',collab:'c_hamad',owner:'hamad',title:'Introduce Omar to a PM on his team',due:S.now+5*D,done:false});go('home');},
+  hints:{home:'It is Friday. The streak is at risk. Press Open streak.',streak:function(){return S.streak.omar.step?'Done: the week is kept and the streak went up by one.':'Press "Mark it done" on the suggested step. Done when the week shows as kept.';}}},
+ {n:10,name:'Mentee: preview the digest email',setup:function(){S.me='omar';addCollab('c_hamad','omar','hamad','o_hamad_cycle',S.now-7*D);S.steps.push({id:'st1',collab:'c_hamad',owner:'omar',title:'Rewrite the metrics section of the case study',due:S.now+2*D,done:false});addSession({mentee:'omar',mentor:'sara',offer:'o_sara_intro',collab:'c_sara',at:S.now+7*D,tpl:'sara'});S.requests.push({id:'r9',from:'omar',to:'mariam',offer:'o_mariam_intro',note:draftNote('mariam'),status:'pending',sent:S.now-D,nudged:false});go('settings');},
+  hints:{settings:function(){return S.draft.digestSwitched?'Done: the preview lists steps due, the next session and open requests.':'Switch between Daily and Weekly and read the preview.';}}},
+ {n:11,name:'Reverse mentor: set up and appear in Discover',setup:function(){S.me='dev';S.fresh.dev=true;S.ol.dev.published=false;S.offers=S.offers.filter(function(o){return o.owner!=='dev';});go('role');},
+  hints:{role:'Pick Reverse mentor and continue.',reverseSetup:'Pick skills and who you teach, then press Create your first offer.',offerNew:'Press Save offer (free).',editor:'Press Publish.',onelink:'Press "See how you appear in Discover".',discover:'Done: Dev shows under the Reverse mentor filter.'}},
+ {n:12,name:'Mentor: paid offers coming soon, mocked checkout and payouts',setup:function(){S.me='sara';go('offerNew',{type:'resource'});},
+  hints:{offerNew:function(){return S.draft.payoutsReady?'Done: checkout was previewed and payouts are ready. Paid offers stay hidden until the flag is on.':'Paid prices are locked (flag off). Save the free resource, then press "Preview paid checkout (mock)".';},checkout:'Pick Apple Pay or card and press Pay AED 350.',checkoutDone:'Press "Set up payouts (mock)".',payout:'Fill nothing; press Submit for checks. Done when payouts show as ready.'}},
+ {n:13,name:'Edge: request expires after 7 days',setup:function(){S.me='omar';S.requests.push({id:'r2',from:'omar',to:'mariam',offer:'o_mariam_intro',note:draftNote('mariam'),status:'pending',sent:S.now-49*H,nudged:true});go('home');},
+  hints:{home:function(){return S.requests[0]&&S.requests[0].status==='expired'?'Done: the request expired and alternatives with reasons are shown.':'Mariam was nudged at 48 hours. Press the mock control to skip to day 7.';}}},
+ {n:14,name:'Edge: mentor never confirms notes (auto-confirm after 72 hours)',setup:function(){S.me='sara';addCollab('c_sara','omar','sara','o_sara_intro',S.now-2*D);var s=addSession({mentee:'omar',mentor:'sara',offer:'o_sara_intro',collab:'c_sara',at:S.now-2*H,tpl:'sara',st:'ready',held:true,notes:clone(NOTES.sara),conf:{omar:S.now-H},readyAt:S.now-90*MIN});go('session',{id:s.id});},
+  hints:{'session:ready':'Omar confirmed; Sara has not. Press the mock control to skip ahead 72 hours.','session:confirmed':'Press Open your streak. Done when it shows the week not kept.',streak:'Done: notes were auto-confirmed and Sara\'s week is not kept.'}},
+ {n:15,name:'Edge: model down, notes still being written',setup:function(){S.me='omar';S.flags.modelDown=true;addCollab('c_sara','omar','sara','o_sara_intro',S.now-D);var s=addSession({mentee:'omar',mentor:'sara',offer:'o_sara_intro',collab:'c_sara',at:S.now-25*MIN,tpl:'sara',st:'live',rec:{omar:'yes',sara:'yes'}});go('session',{id:s.id});},
+  hints:{'session:live':'Press End session. The model is down in this flow.','session:pending':'The session counts as held and typed notes stay editable. Press the mock control "Model is back".','session:ready':'Done: the notes arrived after the retry.'}},
+ {n:16,name:'Edge: guest books, then claims an account',setup:function(){S.me='layla';go('onelink',{h:'sara'});},
+  hints:{onelink:'You are a signed-out visitor in London. Press Book on the free intro.',book:'Times show in London time. Pick a slot, enter name and email, confirm.',guestDone:'Press "Open the claim email (mock)".',claimEmail:'Press Claim my account.',home:'Done: the guest booking now sits in Layla\'s account.'}},
+ {n:17,name:'Edge: the mentor does not show up',setup:function(){S.me='omar';addCollab('c_aisha','omar','aisha','o_aisha_intro',S.now-D);var s=addSession({mentee:'omar',mentor:'aisha',offer:'o_aisha_intro',collab:'c_aisha',at:S.now-2*MIN,tpl:'aisha',st:'lobby',waiting:true});go('session',{id:s.id});},
+  hints:{'session:lobby':'Aisha has not joined. Press the mock control to skip ahead 10 minutes, then Mark as no-show.','session:noshow':'Done: the no-show is recorded and the policy applied.'}},
+ {n:18,name:'Edge: Discover finds nobody',setup:function(){S.me='omar';S.draft.disc={q:'UX research',type:'mentor',price:'free',week:true,lang:'ar'};go('discover');},
+  hints:{discover:function(){return S.draft.disc&&!S.draft.disc.week?'Done: Mariam appears once "Available this week" is off.':'No one matches. Press the suggested fix in the empty state.';}}},
+ {n:19,name:'Edge: model down during goal sharpening and request drafting',setup:function(){S.me='omar';S.flags.modelDown=true;S.fresh.omar=true;delete S.goal.omar;S.checklist.omar.goal=false;go('goal');},
+  hints:{goal:function(){return S.draft.goalFail?'mentorshape AI is down. Type an outcome yourself and press Save goal.':'Press "Fill with Omar\'s words", then Sharpen. mentorshape AI is down in this flow.';},home:function(){return S.requests.length?'Done: the goal and the request both went through with your own words; nothing was blocked.':'Open Discover and press Request on Hamad\'s cycle.';},discover:'Press Request on Hamad\'s cycle.',request:'The AI note is unavailable. Write a short note and press Send request.'}}
+];
+function startFlow(n){S=base();FLOW=null;for(var i=0;i<FLOWS.length;i++)if(FLOWS[i].n===n)FLOW=FLOWS[i];window.scrollTo(0,0);FLOW.setup();render();}
+
+/* ---------- router ---------- */
+function go(screen,p){S.screen=screen;S.p=p||{};window.scrollTo(0,0);if(screen==='discover')ev('match_viewed','discover');}
+function curHint(){if(!FLOW)return '';var k=S.screen;if(k==='session'){var s=sess(S.p.id);if(s)k='session:'+s.st;}var h=FLOW.hints[k]||'';return typeof h==='function'?h():h;}
+function navItems(){var r=roleOf(S.me);
+  if(r==='visitor'||(S.me==='layla'&&!S.signedIn.layla)||S.fresh[S.me])return [];
+  if(r==='mentee')return [['home','Home'],['discover','Discover'],['cycle','Plan'],['editor','OneLink'],['streak','Streak'],['settings','Settings']];
+  if(r==='mentor')return [['home','Home'],['inbox','Requests'],['cycle','Collabs'],['editor','OneLink'],['offerNew','Offers'],['streak','Streak'],['settings','Settings']];
+  return [['home','Home'],['discover','Discover'],['editor','OneLink'],['offerNew','Offers'],['settings','Settings']];}
+function render(){
+  document.getElementById('clock').textContent='Now: '+fFull(S.now,(PEOPLE[S.me]&&PEOPLE[S.me].tz)||'Asia/Dubai')+' '+tzShort((PEOPLE[S.me]&&PEOPLE[S.me].tz)||'Asia/Dubai');
+  var sel=document.getElementById('persona');sel.innerHTML=PERSONAS.map(function(p){return '<option value="'+p[0]+'"'+(p[0]===S.me?' selected':'')+'>'+p[1]+'</option>';}).join('');
+  var fb=document.querySelectorAll('#flowgrid button');for(var i=0;i<fb.length;i++)fb[i].classList.toggle('on',FLOW&&+fb[i].dataset.n===FLOW.n);
+  var h=curHint(),he=document.getElementById('hint');he.textContent=h?('Your turn: '+h):'';he.classList.toggle('show',!!h);
+  var items=navItems(),nav='';
+  var who=S.me==='visitor'?'Signed out':nm(S.me);
+  nav+='<div class="who">'+esc(who)+'<br><span style="opacity:.7">'+esc(roleOf(S.me)==='reverse'?'reverse mentor':roleOf(S.me))+'</span></div>';
+  items.forEach(function(it){nav+='<button data-a="nav" data-to="'+it[0]+'" class="'+(S.screen===it[0]?'on':'')+'">'+it[1]+'</button>';});
+  document.getElementById('side').innerHTML=nav;
+  document.getElementById('bottom').innerHTML=items.slice(0,5).map(function(it){return '<button data-a="nav" data-to="'+it[0]+'" class="'+(S.screen===it[0]?'on':'')+'">'+it[1]+'</button>';}).join('');
+  document.getElementById('bottom').style.visibility=items.length?'visible':'hidden';
+  var fn=SCR[S.screen]||SCR.home;
+  document.getElementById('app').innerHTML=fn();
+  var th=document.getElementById('toastHost');
+  if(S.toast){th.innerHTML='<div class="toast" role="status">'+esc(S.toast)+'</div>';var t=S.toast;S.toast='';setTimeout(function(){if(th.textContent===t)th.innerHTML='';},2600);}
+}
+function renderLog(){var l=document.getElementById('evlist');if(!l)return;l.innerHTML=S.events.map(function(e){return '<li>'+esc(e.n)+' · role='+esc(e.role)+' · source='+esc(e.src)+' · platform='+esc(e.plat)+'</li>';}).join('');document.getElementById('evcount').textContent=S.events.length;}
+
+/* ---------- helpers ---------- */
+function banner(kind,html){return '<div class="banner '+kind+'">'+(kind==='warn'||kind==='bad'?'<span style="color:var(--'+(kind==='warn'?'warn':'bad')+')">'+WARN+'</span>':kind==='ok'?'<span style="color:var(--ok)">'+CHECK+'</span>':'')+'<div>'+html+'</div></div>';}
+function offer(id){for(var i=0;i<S.offers.length;i++)if(S.offers[i].id===id)return S.offers[i];return null;}
+function visibleOffers(owner){return S.offers.filter(function(o){return o.owner===owner&&(!o.paid||S.flags.paid);});}
+function priceTxt(o){return o.price?('AED '+o.price+(o.type==='cycle'?' / month':'')):'Free';}
+function pushSteps(s){var n=s.notes.en;n.steps.forEach(function(st,i){S.steps.push({id:s.id+'_'+i,collab:s.collab,owner:st.o==='omar'?s.mentee:(st.o==='sara'||st.o==='hamad'?s.mentor:st.o),title:st.t,due:(s.readyAt||S.now)+st.d*D,done:false,from:s.id});});}
+function myTz(){return (PEOPLE[S.me]&&PEOPLE[S.me].tz)||'Asia/Dubai';}
+function gated(c){var held=S.sessions.filter(function(s){return s.collab===c&&s.held;});if(!held.length)return null;var last=held[held.length-1];var miss=[];[last.mentee,last.mentor].forEach(function(p){if(!last.fb[p])miss.push(p);});return miss.length?{s:last,miss:miss}:null;}
+function mentorSlots(mentor){var out=[];var busy={};busy[Date.UTC(2026,11,14,10,0)]=1;busy[Date.UTC(2026,11,16,9,0)]=1;busy[Date.UTC(2026,11,16,9,30)]=1;busy[Date.UTC(2026,11,11,9,0)]=1;
+  for(var d=0;d<9;d++){var day=new Date(S.now+d*D);var y=day.getUTCFullYear(),m=day.getUTCMonth(),dd=day.getUTCDate();var wd=new Date(Date.UTC(y,m,dd)).getUTCDay();if(wd===0||wd===6)continue;
+    for(var k=0;k<6;k++){var hh=9+Math.floor(k/2),mm=(k%2)*30;var ms=Date.UTC(y,m,dd,hh,mm);if(mentor==='hamad')ms+=6*H;if(ms<S.now+24*H)continue;if(busy[ms])continue;
+      if(S.sessions.some(function(s){return s.mentor===mentor&&s.at===ms;}))continue;out.push(ms);}}
+  return out;}
+function qr(seed){var h=0;for(var i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;var n=21,c='';function fin(x,y){c+='<rect x="'+x+'" y="'+y+'" width="7" height="7" fill="#1a1550"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" fill="#1a1550"/>';}
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;h=(h*1103515245+12345)>>>0;if((h>>16)&1)c+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#1a1550"/>';}
+  fin(0,0);fin(14,0);fin(0,14);return '<svg width="168" height="168" viewBox="-1 -1 23 23" role="img" aria-label="QR code for the OneLink"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/>'+c+'</svg>';}
+
+/* ---------- screens ---------- */
+var SCR={};
+SCR.landing=function(){var d=S.draft;var res='';
+  if(d.handleChecked){res=d.handleTaken?'<p class="small" style="color:#ffc56b;margin-top:10px">'+WARN+' mentorshape.com/'+esc(d.handle)+' is taken. Try <button class="btn sm" data-a="pickHandle" data-h="omar-h">omar-h</button> <button class="btn sm" data-a="pickHandle" data-h="omar27">omar27</button></p>':'<p class="small" style="color:#7fe0ae;margin-top:10px">'+CHECK+' mentorshape.com/'+esc(d.handle)+' is free.</p>';}
+  return '<div class="hero"><div style="position:absolute;inset:0 0 0 45%;opacity:.9">'+arches('#9dc4ff')+'</div><div style="position:relative"><div class="eyebrow" style="color:var(--sky)">Mentoring that keeps going</div><h1>Grow with someone who has done it.</h1><p style="max-width:460px">AI takes the notes. You keep the conversation. Claim your link to start.</p>'+
+  '<div class="claim"><span>mentorshape.com/</span><input id="handleIn" type="text" aria-label="Handle" placeholder="yourname" value="'+esc(d.handle||'')+'"><button class="btn sm" data-a="checkHandle">Check</button></div>'+res+
+  '<div style="margin-top:16px"><button class="btn ember" data-a="claimHandle"'+(d.handleChecked&&!d.handleTaken?'':' disabled')+'>Claim your link</button></div></div></div>';};
+SCR.signup=function(){var h=S.draft.handle||'omar';return '<div class="card panel" style="max-width:520px"><div class="eyebrow">Sign up</div><h1>Create your account</h1>'+banner('ok','<b>mentorshape.com/'+esc(h)+'</b> is reserved for you for 30 minutes.')+
+  '<label class="fld"><span>Email</span><input type="email" id="suEmail" value="omar.h@dunes.ac.ae"></label>'+
+  '<label class="fld"><span>Date of birth</span><select id="suDob"><option>2004</option><option>2005</option><option>2003</option><option>2009</option></select><span class="small muted" style="font-weight:400">Under 18? A parent or guardian approves first, and recording stays off.</span></label>'+
+  '<label class="row small" style="margin-bottom:16px"><input type="checkbox" id="suTerms" checked> I accept the terms, the privacy policy and the recording and AI policy.</label>'+
+  '<div class="stack"><button class="btn ember full" data-a="magic">Email me a sign-in link</button><button class="btn full" data-a="magic" data-p="google">Continue with Google</button><button class="btn full" data-a="magic" data-p="apple">Continue with Apple</button></div></div>';};
+SCR.magic=function(){return '<div class="card panel" style="max-width:520px"><h1>Check your email</h1><p>We sent a sign-in link to <b>omar.h@dunes.ac.ae</b>. It works once and expires in 15 minutes.</p><div class="email" style="margin-top:12px"><div class="eh">From: mentorshape · Subject: Your sign-in link</div><div class="eb"><p>Hi, press the button to finish signing up as <b>@'+esc(S.draft.handle||'omar')+'</b>.</p><button class="btn primary" data-a="openMagic">Open the link (mock)</button></div></div></div>';};
+SCR.role=function(){var r=S.draft.role||'';var c=function(id,t,d,bg){return '<button class="rolecard'+(r===id?' on':'')+'" data-a="pickRole" data-r="'+id+'"><span class="tag" style="background:'+bg+'">'+t+'</span><p style="margin-top:8px">'+d+'</p></button>';};
+  return '<div style="max-width:760px"><div class="eyebrow">Step 1 of 3</div><h1>How will you use mentorshape?</h1><p class="muted">You can change this later in settings.</p><div class="grid2" style="margin-top:16px">'+
+  c('mentee','Mentee','I want help with a goal.','var(--lime)')+c('mentor','Mentor','I want to help others with what I know.','var(--sky)')+c('both','Both','I mentor and I am mentored.','var(--s200)')+c('reverse','Reverse mentor','I teach senior people AI and new tools, and want career advice back.','var(--sky)')+
+  '</div><div style="margin-top:16px"><button class="btn ember" data-a="roleNext"'+(r?'':' disabled')+'>Continue</button></div></div>';};
+SCR.goal=function(){var d=S.draft;var g=d.goal;var out='<div style="max-width:760px"><div class="eyebrow">Step 2 of 3 · Your goal</div><h1>What do you want to get done?</h1><div class="card">'+
+  '<label class="fld"><span>Where are you now?</span><select id="gNow"><option>Final-year student</option><option>Recent graduate</option><option>Working, want to switch</option></select></label>'+
+  '<label class="fld"><span>In your own words</span><textarea id="gWords" placeholder="For example: I want to get into product, not sure where to start">'+esc(d.words||'')+'</textarea></label>'+
+  '<div class="row"><button class="btn sm" data-a="fillWords">Fill with Omar\'s words</button><label class="small row">By when? <select id="gBy" style="width:auto"><option value="2027-05-15">End of term (15 May 2027)</option><option value="2027-03-31">31 Mar 2027</option></select></label></div>'+
+  '<div style="margin-top:12px"><button class="btn ember" data-a="sharpen"'+(d.sharpening?' disabled':'')+'>Sharpen with mentorshape AI</button> '+(d.sharpening?'<span class="spin"></span> <span class="small muted">Sharpening…</span>':'')+'</div></div>';
+  if(d.goalFail){out+='<div class="card">'+banner('warn','mentorshape AI is busy right now. Write your goal yourself; you can sharpen it later.')+'<label class="fld"><span>Outcome</span><input type="text" id="gOutcome" value="Get a product internship offer by May 2027"></label><button class="btn primary" data-a="saveManual">Save goal</button></div>';}
+  if(g){out+='<div class="ai" style="margin-bottom:16px"><div class="row between"><h2 style="margin:0">Your sharpened goal</h2>'+aib('en')+'</div><p class="small muted">Edit anything. mentorshape AI only restates what you wrote.</p>'+
+   '<label class="fld"><span>Outcome</span><input type="text" id="gOut" value="'+esc(g.outcome)+'"></label><label class="fld"><span>How you will know</span><input type="text" value="'+esc(g.measure)+'"></label>'+
+   '<div class="row between"><b>Milestones ('+g.milestones.length+' of 3 to 5)</b><span class="row"><button class="btn sm" data-a="msAdd"'+(g.milestones.length>=5?' disabled':'')+'>Add</button></span></div>'+
+   g.milestones.map(function(m,i){return '<div class="row" style="margin-top:8px"><input type="text" style="flex:1;min-width:180px" data-ms="'+i+'" value="'+esc(m.t)+'"><span class="mono">'+esc(m.d)+'</span><button class="btn sm" data-a="msDel" data-i="'+i+'"'+(g.milestones.length<=3?' disabled':'')+' aria-label="Remove milestone">Remove</button></div>';}).join('')+
+   '<p class="small" style="margin-top:12px">From your words: "'+esc(d.words)+'"</p></div>'+
+   '<div class="card"><h3>Who can see this goal? (F11)</h3><div class="seg" role="group" aria-label="Goal privacy">'+['public','mentors','private'].map(function(v){return '<button data-a="gPriv" data-v="'+v+'" class="'+(g.privacy===v?'on':'')+'">'+{public:'Public on OneLink',mentors:'Mentors only',private:'Private'}[v]+'</button>';}).join('')+'</div>'+
+   '<div class="row" style="margin-top:16px"><button class="btn primary" data-a="saveGoal">Looks right, save goal</button><button class="btn" data-a="sharpen">Try again</button></div></div>';}
+  return out+'</div>';};
+SCR.home=function(){var me=S.me,r=roleOf(me);if(me==='visitor')return SCR.landing();var out='<div class="eyebrow">Home</div><h1>Hi '+esc(first(me))+'</h1>';
+  if(me==='layla'){var ls=S.sessions.filter(function(s){return s.mentee==='layla';});out+=banner('ok','Your account is claimed. The booking you made as a guest is here.');ls.forEach(function(s){out+=sessCard(s);});return out;}
+  var cl=S.checklist[me];if(cl&&!S.dismissed[me]){var keys=Object.keys(cl),done=keys.filter(function(k){return cl[k];}).length;if(done<keys.length){var lab={photo:'Add a photo',headline:'Write a headline',goal:'Set your goal',onelink:'Publish your OneLink page',share:'Share your link',calendar:'Connect your calendar',offer:'Create a first offer'};
+    out+='<div class="card"><div class="row between"><h2 style="margin:0">Get set up</h2><button class="btn ghost sm" data-a="dismissCl">Dismiss</button></div><p class="small muted">'+done+' of '+keys.length+' done</p><div class="prog"><i style="width:'+Math.round(done/keys.length*100)+'%"></i></div><div class="list" style="margin-top:12px">'+
+    keys.map(function(k){return '<div class="row between"><span>'+(cl[k]?'<span class="tag ok">'+CHECK+' Done</span> ':'')+lab[k]+'</span>'+(cl[k]?'':(k==='onelink'?'<button class="btn sm primary" data-a="nav" data-to="editor">Set up your OneLink</button>':k==='goal'?'<button class="btn sm" data-a="nav" data-to="goal">Start</button>':'<button class="btn sm" data-a="clDo" data-k="'+k+'">Do it</button>'))+'</div>';}).join('')+'</div></div>';}}
+  // streak at risk
+  var st=S.streak[me];var wd=new Date(S.now+4*H).getUTCDay();
+  if(r==='mentee'&&st&&st.run>0&&!st.step&&!st.session&&wd===5)out+=banner('warn','<b>Your '+st.run+'-week streak is at risk.</b> Log one step by Sunday to keep it. <button class="btn sm" data-a="nav" data-to="streak">Open streak</button>');
+  // expired / pending requests
+  var myReq=S.requests.filter(function(q){return q.from===me;});
+  var mySess=S.sessions.filter(function(s){return (s.mentee===me||s.mentor===me)&&s.at>S.now-H&&s.st!=='noshow';}).sort(function(a,b){return a.at-b.at;});
+  out+='<div class="grid2"><div>';
+  out+='<div class="card"><div class="eyebrow">Next session</div>'+(mySess.length?sessCard(mySess[0],true):'<div class="empty"><div>No session booked yet. '+(r==='mentee'?'<button class="btn sm" data-a="nav" data-to="discover">Find a mentor</button>':'Share your OneLink to get bookings.')+'</div></div>')+'</div>';
+  if(r==='mentor'){var inc=S.requests.filter(function(q){return q.to===me&&q.status==='pending';});out+='<div class="card"><div class="eyebrow">Requests to answer</div>'+(inc.length?inc.map(function(q){return '<div class="row between"><span>'+av(q.from)+' '+esc(nm(q.from))+'</span><button class="btn sm primary" data-a="nav" data-to="inbox">Open</button></div>';}).join(''):'<div class="empty"><div>No requests waiting.</div></div>')+'</div>';}
+  else{out+='<div class="card"><div class="eyebrow">Your requests</div>'+(myReq.length?'<div class="list">'+myReq.map(reqRow).join('')+'</div>':'<div class="empty"><div>No requests sent. Discover shows who fits your goal.</div></div>')+'</div>';}
+  out+='</div><div>';
+  if(r==='mentee'){var g=S.goal[me];out+='<div class="card" style="background:var(--lime);border-color:var(--lime)"><div class="eyebrow" style="color:var(--ink)">Your goal</div>'+(g?'<h3>'+esc(g.outcome)+'</h3><div class="prog" style="background:#fff"><i style="width:'+(g.milestones.length?Math.round(g.milestones.filter(function(m){return m.done;}).length/g.milestones.length*100):0)+'%"></i></div><p class="small" style="margin-top:6px">'+(g.milestones.length?g.milestones.filter(function(m){return m.done;}).length+' of '+g.milestones.length+' milestones':'No milestones yet. You can sharpen the goal later.')+'</p>':'<div class="empty" style="background-color:#fff"><div>No goal yet. <button class="btn sm" data-a="nav" data-to="goal">Set your goal</button></div></div>')+'</div>';}
+  var last=S.sessions.filter(function(s){return (s.mentee===me||s.mentor===me)&&s.notes;}).pop();
+  out+='<div class="card"><div class="eyebrow">Latest notes</div>'+(last?'<div class="ai"><div class="row between"><b>'+esc(first(other(last,me)))+' · '+esc(fDay(last.at,myTz()))+'</b>'+aib(readerLang(me))+'</div><p class="small" style="margin-top:6px"'+(readerLang(me)==='ar'&&last.notes.ar?' dir="rtl" lang="ar"':'')+'>'+esc((readerLang(me)==='ar'&&last.notes.ar?last.notes.ar:last.notes.en).summary.slice(0,140))+'…</p><button class="btn sm" data-a="nav" data-to="session" data-id="'+last.id+'">Open</button></div>':'<div class="empty"><div>Notes from your sessions appear here.</div></div>')+'</div>';
+  if(st&&r!=='reverse')out+='<div class="card row between"><span class="row">'+FLAME+' <b class="mono" style="font-size:16px">'+st.run+'</b> week streak</span><button class="btn sm" data-a="nav" data-to="streak">Open streak</button></div>';
+  out+='</div></div>';
+  if(FLOW&&FLOW.n===13){var q=S.requests[0];if(q&&q.status==='pending')out+='<button class="mock" data-a="skipExpiry">Skip ahead to day 7</button>';}
+  return out;};
+function reqRow(q){var age=S.now-q.sent;var txt;if(q.status==='pending'){var left=Math.max(0,Math.ceil((7*D-age)/D));txt='<span class="tag">Waiting · '+left+' days left</span>'+(q.nudged?' <span class="small muted">We nudged '+esc(first(q.to))+' at 48 hours.</span>':'');}
+  else if(q.status==='expired'){txt='<span class="tag bad">'+WARN+' Expired</span>';}else if(q.status==='accepted'){txt='<span class="tag ok">'+CHECK+' Accepted</span>';}else txt='<span class="tag">'+esc(q.status)+'</span>';
+  var o=offer(q.offer);var html='<div><div class="row between"><span class="row">'+av(q.to)+'<span><b>'+esc(nm(q.to))+'</b><br><span class="small muted">'+esc(o?o.title:'')+'</span></span></span>'+txt+'</div>';
+  if(q.status==='expired'){html+='<div style="margin-top:10px">'+banner('','<b>'+esc(first(q.to))+' did not reply in time.</b> These people fit your goal and have time this week:')+['hamad','aisha'].map(function(a){return '<div class="row between" style="margin-bottom:8px"><span class="row">'+av(a)+'<span><b>'+esc(nm(a))+'</b><br><span class="small">'+esc(REASONS[a][0])+'</span></span></span><button class="btn sm primary" data-a="startRequest" data-to="'+a+'">Request</button></div>';}).join('')+'</div>';}
+  return html+'</div>';}
+function sessCard(s,compact){var me=S.me,o=other(s,me);var tz=myTz();return '<div class="card" style="background:var(--sky);border-color:var(--sky);margin:0"><div class="row between"><span class="row">'+av(o)+'<span><b>'+esc(nm(o))+'</b><br><span class="mono">'+esc(fFull(s.at,tz))+' '+tzShort(tz)+' · '+s.len+' MIN</span></span></span><button class="btn sm primary" data-a="nav" data-to="session" data-id="'+s.id+'">Open</button></div>'+(compact?'':'<p class="small" style="margin-top:8px">Google Meet link in your calendar invite.</p>')+'</div>';}
+SCR.editor=function(){var me=S.me;var o=S.ol[me];var p=PEOPLE[me];var d=S.draft;
+  var blocks=o.blocks.map(function(b,i){return '<div class="blockrow'+(b.hidden?' hidden':'')+'" draggable="true"><span class="tag'+(b.type==='goal'?' lime':b.type==='offer'?' sky':'')+'">'+esc(b.type)+'</span><span style="flex:1">'+esc(b.title)+(b.featured?' <span class="tag">Featured</span>':'')+(b.hidden?' <span class="small muted">(hidden)</span>':'')+'</span>'+
+   '<button class="btn sm" data-a="blkUp" data-i="'+i+'" aria-label="Move up"'+(i===0?' disabled':'')+'>Up</button><button class="btn sm" data-a="blkDown" data-i="'+i+'" aria-label="Move down"'+(i===o.blocks.length-1?' disabled':'')+'>Down</button><button class="btn sm" data-a="blkHide" data-i="'+i+'">'+(b.hidden?'Show':'Hide')+'</button><button class="btn sm" data-a="blkFeat" data-i="'+i+'">'+(b.featured?'Unfeature':'Feature')+'</button></div>';}).join('');
+  var vis=o.vis;var vt=function(k,l){return '<label class="row" style="margin-bottom:6px"><input type="checkbox" data-a="vis" data-k="'+k+'"'+(vis[k]?' checked':'')+'> '+l+'</label>';};
+  return '<div class="eyebrow">OneLink editor</div><h1>Your page</h1><p class="muted mono">mentorshape.com/'+esc(me==='omar'&&S.draft.handle?S.draft.handle:me)+'</p><div class="grid2"><div>'+
+  '<div class="card"><h3>Profile</h3><div class="row" style="margin-bottom:12px">'+av(me)+'<button class="btn sm">Change photo</button></div><label class="fld"><span>Headline</span><input type="text" value="'+esc(p.headline)+'"></label><label class="fld"><span>Bio</span><textarea>'+esc(p.bio||'')+'</textarea></label><p class="small">Tags (up to 5): '+(p.tags||[]).map(function(t){return '<span class="tag">#'+esc(t)+'</span>';}).join(' ')+'</p></div>'+
+  '<div class="card"><h3>Page mode</h3><div class="seg">'+['mentor','mentee','both'].map(function(m){return '<button data-a="mode" data-m="'+m+'" class="'+(o.mode===m?'on':'')+'">'+m[0].toUpperCase()+m.slice(1)+'</button>';}).join('')+'</div><p class="small muted" style="margin-top:6px">Mentor mode shows offers. Mentee mode shows your goals and an "Offer to mentor" button.</p></div>'+
+  '<div class="card"><h3>Blocks</h3><p class="small muted">Drag to reorder, or use Up and Down. Hidden blocks never show publicly.</p>'+blocks+
+  '<div class="row" style="margin-top:8px"><select id="nbType" style="width:auto"><option value="link">Link</option><option value="social">Social</option><option value="offer">Offer</option><option value="resource">Resource</option><option value="goal">Goal</option></select><input type="text" id="nbTitle" style="flex:1;min-width:140px" placeholder="Title" value="'+esc(d.nbTitle||'My talk at Dunes careers week')+'"><button class="btn sm primary" data-a="blkAdd">Add block</button></div></div>'+
+  '<div class="card"><h3>Field visibility (F11)</h3>'+vt('aff','Affiliation badge')+vt('year','Graduation year')+vt('langs','Languages')+(o.mode!=='mentor'?vt('goal','My goal'):'')+'</div>'+
+  '<button class="btn ember" data-a="publish">'+(o.published?'Publish changes':'Publish')+'</button></div>'+
+  '<div><div class="eyebrow">Live preview</div>'+olView(me,true)+'</div></div>';};
+function olView(h,preview){var p=PEOPLE[h];var o=S.ol[h]||{mode:p.role==='mentee'?'mentee':'mentor',blocks:[],vis:{aff:true,year:true,langs:true,goal:true}};var mode=S.p.tab||o.mode;if(o.mode!=='both')mode=o.mode;var mentee=mode==='mentee';var tint=mentee?'#e2f79e':'#9dc4ff';
+  var aff=p.aff&&o.vis.aff?(o.vis.year?p.aff:p.aff.replace(/ · (Class of )?\d{4}$/,'')):'';
+  var out='<div class="olwrap"><div class="ol"><div class="cover">'+arches(tint)+'</div><div class="olbody"><div style="margin-top:-44px">'+av(h,'lg')+'</div>'+
+  '<h2 style="margin-top:8px">'+esc(p.name)+(p.ar?' <span class="ar muted" lang="ar">'+esc(p.ar)+'</span>':'')+'</h2>'+(p.role==='reverse'?'<span class="tag sky">Reverse mentor</span> ':'')+'<p>'+esc(p.headline)+'</p>'+
+  (aff?'<p class="small"><span class="tag">'+CHECK+' '+esc(aff)+'</span></p>':'')+'<p class="small muted">'+(o.vis.langs&&p.langs?p.langs.join(' · ')+' · ':'')+'<span style="color:var(--ok)">●</span> Available this week</p>';
+  if(o.mode==='both')out+='<div class="seg" style="margin:8px 0">'+['mentor','mentee'].map(function(m){return '<button data-a="olTab" data-m="'+m+'" class="'+(mode===m?'on':'')+'">'+m+'</button>';}).join('')+'</div>';
+  var emberUsed=preview;
+  if(mentee){var g=S.goal[h];if(g&&o.vis.goal&&g.privacy==='public')out+='<div class="feat" style="background:var(--lime);margin:12px 0"><div class="eyebrow" style="color:var(--ink)">My goal</div><b>'+esc(g.outcome)+'</b><ol class="small" style="margin:6px 0 0;padding-inline-start:18px">'+g.milestones.map(function(m){return '<li>'+(m.done?'Done: ':'')+esc(m.t)+'</li>';}).join('')+'</ol></div>';
+    out+='<p class="small"><b>The mentor I am looking for:</b> someone who moved from analyst to product.</p>';}
+  else{var offs=visibleOffers(h);out+='<div style="margin:12px 0">'+offs.map(function(of,i){var em=!emberUsed&&i===0;if(em)emberUsed=true;return '<div class="card" style="padding:14px;margin-bottom:8px"><div class="row between"><div><div class="eyebrow">'+(of.type==='cycle'?of.months+'-month cycle':of.type==='resource'?'Resource':(of.lengths||[30]).join(' / ')+' min session')+'</div><b>'+esc(of.title)+'</b></div><span class="mono">'+priceTxt(of)+'</span></div><div style="margin-top:8px">'+(preview?'':(of.type==='cycle'?'<button class="btn sm '+(em?'ember':'primary')+'" data-a="startRequest" data-to="'+h+'">Request</button>':'<button class="btn sm '+(em?'ember':'primary')+'" data-a="startBook" data-m="'+h+'" data-o="'+of.id+'">Book</button>'))+'</div></div>';}).join('')+
+    (S.offers.some(function(of){return of.owner===h&&of.paid;})&&!S.flags.paid?'<p class="small muted">Paid offers coming soon.</p>':'')+'</div>';}
+  o.blocks.forEach(function(b){if(b.hidden||(b.type==='offer')||(b.type==='goal'&&mentee))return;out+='<div class="'+(b.featured?'feat':'blockrow')+'" style="'+(b.featured?'background:'+tint+';margin-bottom:8px':'')+'"><span class="small muted">'+esc(b.type)+'</span> '+esc(b.title)+'</div>';});
+  if(mentee&&!preview)out+='<button class="btn ember full" data-a="toastOnly" data-t="Offer sent to Omar (demo)">Offer to mentor</button>';
+  if(mentee&&preview)out+='<button class="btn full" disabled>Offer to mentor</button>';
+  return out+'</div></div></div>';}
+SCR.onelink=function(){var h=S.p.h||S.me;var own=h===S.me;var out='';
+  if(own)out+='<div class="row between" style="margin-bottom:12px"><div><div class="eyebrow">Your public page</div><span class="mono">mentorshape.com/'+esc(h==='omar'&&S.draft.handle?S.draft.handle:h)+'</span></div><div class="row"><button class="btn primary" data-a="nav" data-to="share">Share your OneLink</button>'+(h==='dev'?'<button class="btn" data-a="devDiscover">See how you appear in Discover</button>':'')+'<button class="btn" data-a="nav" data-to="editor">Edit</button></div></div>';
+  else if(S.me==='layla'||S.me==='visitor')out+='<p class="small muted">You are viewing as a signed-out visitor in '+esc(TZ[myTz()]||'')+'.</p>';
+  return out+olView(h,own);};
+SCR.share=function(){var h=S.me==='omar'&&S.draft.handle?S.draft.handle:S.me;var p=PEOPLE[S.me];var url='mentorshape.com/'+h;
+  return '<div class="eyebrow">Share</div><h1>Share your OneLink</h1><div class="grid2"><div class="card"><label class="fld"><span>Your link</span><input type="text" readonly value="'+esc(url)+'"></label><div class="row"><button class="btn ember" data-a="copyLink">Copy link</button><button class="btn" data-a="shareSheet">Share…</button></div>'+(S.draft.copied?'<p class="small" style="color:var(--ok);margin-top:8px">'+CHECK+' Copied</p>':'')+
+  '<h3 style="margin-top:16px">QR code</h3>'+qr(url)+'<p class="small muted">Drawn on the page. No outside service sees your link.</p></div>'+
+  '<div class="card"><h3>Share image</h3><div style="background:var(--midnight);color:var(--onm);border-radius:var(--rlg);padding:24px;aspect-ratio:1.91/1;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden"><div style="position:absolute;right:-20px;top:-10px;width:55%;height:120%">'+arches('#9dc4ff')+'</div><div style="position:relative"><div style="font-size:26px;font-weight:600;letter-spacing:-.02em">'+esc(p.name)+'</div><div style="max-width:60%">'+esc(p.headline)+'</div></div><div style="position:relative" class="mono">'+esc(url)+'</div></div><p class="small muted" style="margin-top:8px">Made for you. It updates when your name or headline changes.</p><button class="btn sm" data-a="toastOnly" data-t="Image saved">Download image</button></div></div>';};
+SCR.mentorSetup=function(){var d=S.draft;d.topics=d.topics||[];var tops=['Product management','Career switch','Interviews','Case studies','Logistics','Start-ups'];
+  return '<div style="max-width:760px"><div class="eyebrow">Step 2 of 3 · Mentor setup</div><h1>Tell people how you help</h1>'+
+  '<div class="card"><h3>Topics</h3><div class="chips">'+tops.map(function(t){return '<button class="chip'+(d.topics.indexOf(t)>-1?' on':'')+'" data-a="topic" data-t="'+t+'">'+t+'</button>';}).join('')+'</div><label class="fld" style="margin-top:12px"><span>Who you help</span><input type="text" value="Dunes students moving into product"></label><label class="fld"><span>Languages</span><input type="text" value="Arabic, English"></label></div>'+
+  '<div class="card"><h3>Availability</h3><p class="small">Time zone: <b>'+esc(TZ[myTz()])+'</b></p><table class="t"><tr><td>Sunday to Thursday</td><td class="mono">19:00 to 21:00</td></tr><tr><td>Capacity</td><td>One 30-minute call every two weeks</td></tr></table>'+
+  '<div class="row between" style="margin-top:12px"><span>Google Calendar: only free times are offered</span>'+(d.cal?'<span class="tag ok">'+CHECK+' Connected · 3 busy blocks this week</span>':'<button class="btn sm primary" data-a="connectCal">Connect</button>')+'</div></div>'+
+  '<div class="card"><h3>Payouts</h3><p class="small">Not needed. Every offer you make is free, so you can publish now.</p></div>'+
+  '<button class="btn ember" data-a="toFirstOffer">Create your first offer</button></div>';};
+SCR.reverseSetup=function(){var d=S.draft;d.skills=d.skills||[];d.who=d.who||[];var ch=function(arr,key,list){return '<div class="chips">'+list.map(function(t){return '<button class="chip'+(d[key].indexOf(t)>-1?' on':'')+'" data-a="chipArr" data-k="'+key+'" data-t="'+t+'">'+t+'</button>';}).join('')+'</div>';};
+  return '<div style="max-width:760px"><div class="eyebrow">Step 2 of 3 · Reverse mentor setup</div><h1>What do you teach upward?</h1><div class="card"><h3>Skills you teach</h3>'+ch(0,'skills',['AI tools','Prompt workflows','Automation','Social media','Gen Z insight'])+'<h3 style="margin-top:14px">Who you want to teach</h3>'+ch(0,'who',['Leaders','Managers','Teams'])+
+  '<h3 style="margin-top:14px">What you want back</h3><div class="seg"><button class="on">Free, for the experience</button><button disabled title="V2">Mentor swap (later)</button><button disabled>Paid (coming soon)</button></div></div><button class="btn ember" data-a="toFirstOffer">Create your first offer</button></div>';};
+SCR.offerNew=function(){var me=S.me;var t=S.p.type||S.draft.offerType||'session';var paid=S.flags.paid;var lock='<span class="tag">Paid offers coming soon</span>';
+  var pre=me==='hamad'?{session:'Free 30-minute intro',cycle:'Your first product case study in 4 weeks',resource:'My case study template'}:me==='dev'?{session:'Your first AI workflow in 45 minutes',cycle:'1 month of weekly AI sessions',resource:'My prompt library'}:{session:'Free 30-minute intro',cycle:'3 months to your first PM role',resource:'PM case study template'};
+  var body='';
+  if(t==='session')body='<label class="fld"><span>Title (name the outcome)</span><input type="text" id="ofTitle" value="'+esc(pre.session)+'"></label><b>Lengths and price</b><table class="t" style="margin:6px 0 12px">'+[30,45,60].map(function(l){return '<tr><td><label class="row"><input type="checkbox"'+((me==='dev'?l===45:l===30)?' checked':'')+'> '+l+' min</label></td><td><input type="text" value="Free" disabled style="width:120px"> '+(paid?'':lock)+'</td></tr>';}).join('')+'</table>'+
+   '<div class="grid2"><label class="fld"><span>Buffer after</span><select><option>10 min</option><option>15 min</option></select></label><label class="fld"><span>Minimum notice</span><select><option>24 hours</option><option>12 hours</option></select></label></div><label class="fld"><span>Intake questions</span><textarea>What do you want from this call?</textarea></label><label class="fld"><span>Recording default</span><select><option>Ask both people at the start</option><option>Off</option></select></label><p class="small muted">Reschedule or cancel free up to 12 hours before.</p>';
+  if(t==='cycle')body='<label class="fld"><span>Title</span><input type="text" id="ofTitle" value="'+esc(pre.cycle)+'"></label><b>Length</b><div class="seg" style="margin:6px 0 12px"><button class="on">1 month</button><button>3 months</button><button>6 months</button></div><div class="grid2"><label class="fld"><span>Sessions per month</span><input type="number" value="2"></label><label class="fld"><span>Seats</span><input type="number" value="2"></label></div><label class="row" style="margin-bottom:12px"><input type="checkbox" checked> Application required (requests come to your inbox)</label><label class="fld"><span>Price</span><input type="text" value="Free" disabled style="width:140px"> '+(paid?'':lock)+'</label>';
+  if(t==='resource')body='<label class="fld"><span>Title</span><input type="text" id="ofTitle" value="'+esc(pre.resource)+'"></label><label class="fld"><span>File or link</span><input type="text" value="notion.so/sara/pm-case-study-template"></label><label class="row" style="margin-bottom:12px"><input type="checkbox" checked> Ask for an email before download (optional email capture)</label><label class="fld"><span>Price</span><input type="text" value="Free" disabled style="width:140px"> '+(paid?'':lock)+'</label><div class="email"><div class="eh">Delivery email preview</div><div class="eb small">Here is your copy of "'+esc(pre.resource)+'". It is also in your library.</div></div>';
+  var mine=S.offers.filter(function(o){return o.owner===me;});
+  return '<div class="eyebrow">Offers</div><h1>Create an offer</h1><div class="grid2"><div class="card"><div class="tabs">'+['session','cycle','resource'].map(function(x){return '<button data-a="ofType" data-t="'+x+'" class="'+(t===x?'on':'')+'">'+x[0].toUpperCase()+x.slice(1)+'</button>';}).join('')+'</div>'+body+'<div class="row" style="margin-top:12px"><button class="btn ember" data-a="saveOffer">Save offer</button></div></div>'+
+  '<div><div class="card"><h3>Your offers</h3>'+(mine.length?'<div class="list">'+mine.map(function(o){return '<div class="row between"><span><b>'+esc(o.title)+'</b><br><span class="small muted">'+o.type+(o.paid?' · paid, hidden until the flag is on':'')+'</span></span><span class="mono">'+priceTxt(o)+'</span></div>';}).join('')+'</div>':'<div class="empty"><div>No offers yet.</div></div>')+'</div>'+
+  (me==='sara'?'<div class="card"><h3>Paid offers</h3><p class="small">Paid offers are off in Phase 0 (flag <span class="mono">paid_offers</span>). You can preview how checkout and payouts will work.</p><div class="row"><button class="btn" data-a="previewCheckout">Preview paid checkout (mock)</button><button class="btn" data-a="nav" data-to="payout">Set up payouts (mock)</button></div>'+(S.draft.payoutsReady?'<p class="small" style="color:var(--ok);margin-top:8px">'+CHECK+' Payouts ready. Paid offers go live when the flag is switched on.</p>':'')+'</div>':'')+'</div></div>';};
+SCR.discover=function(){var d=S.draft.disc=S.draft.disc||{q:'product management',type:'mentor',price:'any',week:false,lang:'any'};
+  var ids=['hamad','sara','aisha','yousef','mariam','dev'];
+  var res=ids.filter(function(id){var p=PEOPLE[id];if(S.notRelevant.indexOf(id)>-1)return false;if(id==='dev'&&S.ol.dev&&!S.ol.dev.published)return false;
+    if(d.type==='mentor'&&p.role!=='mentor')return false;if(d.type==='reverse'&&p.role!=='reverse')return false;if(d.type==='mentee'&&p.role!=='mentee')return false;
+    if(d.week&&!p.availWeek)return false;if(d.lang==='ar'&&p.langs.indexOf('Arabic')<0)return false;if(d.lang==='en'&&p.langs.indexOf('English')<0)return false;
+    if(d.price==='free'&&!visibleOffers(id).some(function(o){return !o.price;}))return false;
+    if(d.q){var qq=d.q.toLowerCase().split(' ')[0];var hay=(p.headline+' '+p.tags.join(' ')).toLowerCase();if(hay.indexOf(qq)<0&&!(qq==='product'&&id==='dev'))return false;}
+    return true;});
+  var sel=function(k,opts){return '<select data-a="discF" data-k="'+k+'" style="width:auto">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(d[k]===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';};
+  var out='<div class="eyebrow">Discover</div><h1>People who fit your goal</h1><div class="card"><div class="row"><input type="text" id="discQ" style="flex:1;min-width:180px" value="'+esc(d.q)+'" aria-label="Search"><button class="btn primary" data-a="discSearch">Search</button></div><div class="row" style="margin-top:10px">'+
+   sel('type',[['mentor','Mentors'],['reverse','Reverse mentors'],['mentee','Mentees'],['all','Everyone']])+sel('price',[['any','Free or paid'],['free','Free only']])+sel('lang',[['any','Any language'],['en','English'],['ar','Arabic']])+'<label class="row small"><input type="checkbox" data-a="discWeek"'+(d.week?' checked':'')+'> Available this week</label></div></div>';
+  if(!res.length){var hint='';if(d.week)hint='<button class="btn sm primary" data-a="discFix" data-k="week">Turn off "Available this week"</button>';else if(d.lang!=='any')hint='<button class="btn sm primary" data-a="discFix" data-k="lang">Show any language</button>';else hint='<button class="btn sm primary" data-a="discFix" data-k="q">Clear the search</button>';
+    return out+'<div class="empty" style="padding:32px;text-align:center"><div><h3>No one matches all your filters</h3><p class="small">The filter that removes the most people is shown below.</p>'+hint+'</div></div>';}
+  out+='<div class="grid2">'+res.map(function(id){var p=PEOPLE[id];var offs=visibleOffers(id);var cyc=offs.filter(function(o){return o.type==='cycle';})[0];var ses=offs.filter(function(o){return o.type==='session';})[0];
+    return '<div class="card"><div class="row">'+av(id)+'<div style="flex:1"><b>'+esc(p.name)+'</b>'+(p.role==='reverse'?' <span class="tag sky">Reverse mentor</span>':'')+'<br><span class="small">'+esc(p.headline)+'</span></div></div>'+(p.aff?'<p class="small" style="margin-top:6px"><span class="tag">'+CHECK+' '+esc(p.aff)+'</span></p>':'')+
+     '<p class="small muted">'+p.langs.join(' · ')+(p.availWeek?' · <span style="color:var(--ok)">●</span> Openings this week':' · Next opening in 2 weeks')+'</p>'+
+     '<div class="ai" style="padding:12px;margin:8px 0"><div class="row between"><b class="small">Why this match</b>'+aib('en')+'</div><ul class="small" style="margin:6px 0 0;padding-inline-start:18px">'+REASONS[id].slice(0,3).map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ul></div>'+
+     '<div class="row">'+(cyc?'<button class="btn sm primary" data-a="startRequest" data-to="'+id+'">Request '+esc(cyc.months)+'-month cycle</button>':'')+(ses?'<button class="btn sm" data-a="startBook" data-m="'+id+'" data-o="'+ses.id+'">Book: '+esc(ses.title)+'</button>':'')+'<button class="btn sm" data-a="nav" data-to="onelink" data-h="'+id+'">View</button><button class="btn ghost sm" data-a="notRel" data-id="'+id+'">Not relevant</button></div></div>';}).join('')+'</div>';
+  if(S.draft.nrMsg)out+='<p class="small muted">Thanks. We will show fewer people like '+esc(S.draft.nrMsg)+'.</p>';
+  return out;};
+SCR.request=function(){var to=S.p.to;var d=S.draft;var o=visibleOffers(to).filter(function(x){return x.type==='cycle';})[0]||visibleOffers(to)[0];var g=S.goal.omar;var dup=S.requests.some(function(q){return q.from===S.me&&q.to===to&&q.status==='pending';});
+  var out='<div class="eyebrow">Request a cycle</div><h1>Ask '+esc(first(to))+'</h1>';
+  if(dup)return out+banner('warn','You already asked '+esc(first(to))+'. They have until '+esc(fDay(S.requests.filter(function(q){return q.to===to;})[0].sent+7*D,myTz()))+' to reply.');
+  out+='<div class="grid2"><div><div class="card"><div class="eyebrow">Offer</div><b>'+esc(o?o.title:'')+'</b><span class="mono" style="margin-inline-start:8px">'+(o?priceTxt(o):'')+'</span></div>'+
+   (g?'<div class="card" style="background:var(--lime);border-color:var(--lime)"><div class="eyebrow" style="color:var(--ink)">Goal attached</div><b>'+esc(g.outcome)+'</b></div>':'')+
+   '<div class="card"><label class="fld"><span>Time you can commit</span><select id="rqCommit"><option>2 hours a week</option><option>1 hour a week</option><option>3 hours a week</option></select></label><label class="fld"><span>Why this mentor (optional)</span><input type="text" id="rqWhy" value="Made the analyst to PM move"></label></div></div><div>';
+  if(d.drafting)out+='<div class="ai"><span class="spin"></span> mentorshape AI is drafting a note from your goal and '+esc(first(to))+'\'s profile…</div>';
+  else{out+='<div class="ai"><div class="row between"><h3 style="margin:0">Your note</h3>'+aib('en')+'</div><p class="small">'+(S.flags.modelDown?'mentorshape AI could not draft a note right now. Write a short one yourself.':'Drafted from your goal and '+esc(first(to))+'\'s profile. It is your message: edit it freely.')+'</p><textarea id="rqNote" style="min-height:170px" placeholder="Write a short note">'+esc(d.note||'')+'</textarea><div class="row" style="margin-top:8px"><button class="btn sm" data-a="redraft">Redraft</button><button class="btn sm" data-a="clearNote">Clear</button></div></div>'+
+    '<p class="small muted" style="margin-top:8px">'+(S.flags.modelDown?esc(first(to))+' sees simple fit points from your profiles while mentorshape AI is down.':esc(first(to))+' also sees a short AI fit summary, written in '+(readerLang(to)==='ar'?'Arabic, their language':'English')+'.')+'</p><button class="btn ember" data-a="sendRequest">Send request</button>';}
+  return out+'</div></div>';};
+SCR.inbox=function(){var me=S.me;var list=S.requests.filter(function(q){return q.to===me;});var out='<div class="eyebrow">Requests</div><h1>Requests inbox</h1>';
+  if(!list.length)return out+'<div class="empty"><div>No requests yet. Share your OneLink to get some.</div></div>';
+  list.forEach(function(q){var ar=readerLang(me)==='ar';var fit=ar?FIT_AR:FIT_EN;var o=offer(q.offer);var age=S.now-q.sent;
+   out+='<div class="card"><div class="row between"><span class="row">'+av(q.from)+'<span><b>'+esc(nm(q.from))+'</b><br><span class="small muted">'+esc(o?o.title:'')+' · '+esc(q.commit||'')+'</span></span></span>'+(q.status==='pending'?'<span class="tag">New · '+Math.max(0,Math.ceil((7*D-age)/D))+' days to reply</span>':'<span class="tag '+(q.status==='accepted'?'ok':'')+'">'+esc(q.status)+'</span>')+'</div>'+
+   '<div class="ai" style="margin:12px 0"'+(ar?' dir="rtl" lang="ar"':'')+'><div class="row between"><b'+(ar?' class="ar"':'')+'>'+(ar?'ملخص التوافق':'Fit summary')+'</b>'+aib(ar?'ar':'en')+'</div><p class="'+(ar?'ar':'')+'" style="margin-top:6px">'+esc(fit.summary)+'</p><ul class="'+(ar?'ar ':'')+'small" style="margin:0;padding-inline-start:18px">'+fit.points.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>'+
+   '<p class="small"><b>Note from '+esc(first(q.from))+':</b> '+esc(q.note)+'</p>';
+   if(q.status==='pending'){if(S.p.decline===q.id){out+='<div class="card" style="background:var(--s100)"><h3>Decline</h3><select id="decReason"><option>I do not have time this month</option><option>Not my area</option><option>Not now, ask me next term</option></select><p class="small muted" style="margin-top:6px">We will suggest other mentors to '+esc(first(q.from))+'.</p><button class="btn primary sm" data-a="decline" data-id="'+q.id+'">Send decline</button></div>';}
+     else if(S.p.counter===q.id){out+='<div class="card" style="background:var(--s100)"><h3>Counter-offer (P1)</h3><select><option>Free 30-minute intro first</option><option>Start in January</option></select><button class="btn primary sm" style="margin-top:8px" data-a="counter" data-id="'+q.id+'">Send counter-offer</button></div>';}
+     else out+='<div class="row"><button class="btn ember" data-a="nav" data-to="accept" data-id="'+q.id+'">Accept</button><button class="btn" data-a="showDecline" data-id="'+q.id+'">Decline</button><button class="btn" data-a="showCounter" data-id="'+q.id+'">Counter</button></div>';}
+   out+='</div>';});
+  return out;};
+SCR.accept=function(){var q=S.requests.filter(function(x){return x.id===S.p.id;})[0];return '<div style="max-width:620px"><div class="eyebrow">Accept</div><h1>Set the terms with '+esc(first(q.from))+'</h1><div class="card"><label class="fld"><span>Start date</span><select><option>Sun 13 Dec 2026</option><option>Sun 20 Dec 2026</option></select></label><label class="fld"><span>Cadence</span><select><option>Every two weeks</option><option>Weekly</option></select></label><label class="fld"><span>Sessions</span><input type="number" value="2"></label><label class="fld"><span>Recording</span><select><option>Ask both people at each session</option><option>No recording, typed notes</option></select></label><label class="fld"><span>Goal in scope</span><input type="text" value="Write one product case study"></label><button class="btn ember" data-a="acceptReq" data-id="'+q.id+'">Confirm and start</button></div></div>';};
+SCR.book=function(){var m=S.p.m,o=offer(S.p.o)||visibleOffers(m)[0];var tz=S.draft.tz||myTz();var slots=mentorSlots(m);var d=S.draft;var guest=S.me==='layla'&&!S.signedIn.layla;var mode=S.p.mode||'new';
+  var days={};slots.forEach(function(ms){var k=fDay(ms,tz);(days[k]=days[k]||[]).push(ms);});
+  var out='<div class="eyebrow">'+(mode==='reschedule'?'Reschedule':mode==='cycle'?'Next session in your cycle':'Book')+'</div><h1>'+(mode==='cycle'?'Plan your next session with ':'Book ')+esc(first(m))+(mode==='cycle'?'':' for '+(o&&o.lengths?o.lengths[0]:30)+' minutes')+'</h1>';
+  if(mode==='cycle')out+=banner('ok','Uses your cycle allowance: 1 of 2 sessions left this month. No payment step.');
+  out+='<div class="grid2"><div class="card"><div class="row between"><b>'+esc(o?o.title:'Session')+'</b><span class="mono">'+(o?priceTxt(o):'Free')+'</span></div>'+
+  '<label class="fld" style="margin-top:12px"><span>Times shown in</span><select data-a="tzSel">'+Object.keys(TZ).map(function(z){return '<option value="'+z+'"'+(z===tz?' selected':'')+'>'+TZ[z]+'</option>';}).join('')+'</select></label><p class="small muted">'+esc(first(m))+' is in '+esc(TZ[PEOPLE[m].tz])+'. Their local time shows under each slot you pick.</p>'+
+  Object.keys(days).slice(0,4).map(function(k){return '<div style="margin-top:10px"><b class="small">'+esc(k)+'</b><div class="row" style="margin-top:4px">'+days[k].map(function(ms){return '<button class="slot'+(d.slot===ms?' on':'')+'" data-a="pickSlot" data-ms="'+ms+'">'+fTime(ms,tz)+'</button>';}).join('')+'</div></div>';}).join('')+
+  (d.slot?'<p class="small" style="margin-top:10px"><b>'+esc(fFull(d.slot,tz))+' '+tzShort(tz)+'</b> for you · '+esc(fTime(d.slot,PEOPLE[m].tz))+' '+tzShort(PEOPLE[m].tz)+' for '+esc(first(m))+'</p>':'')+'</div><div class="card">';
+  if(guest)out+='<label class="fld"><span>Your name</span><input type="text" id="gName" value="Layla Mansour"></label><label class="fld"><span>Email</span><input type="email" id="gEmail" value="layla.mansour@mail.co.uk"></label><p class="small muted">No account needed. We will email you a link to claim one.</p>';
+  out+='<label class="fld"><span>What do you want from this call?</span><textarea>How did you move from analyst to PM?</textarea></label><label class="fld"><span>Recording</span><select><option>Ask both of us at the start</option><option>No recording, typed notes</option></select></label>'+
+  '<div class="banner"><div class="small"><b>Policy:</b> reschedule or cancel free up to 12 hours before. '+(o&&o.price?'Refund in full inside that window.':'This session is free.')+'</div></div>'+
+  '<button class="btn ember" data-a="confirmBook"'+(d.slot?'':' disabled')+'>'+(mode==='reschedule'?'Confirm new time':'Confirm booking')+'</button></div></div>';
+  return out;};
+SCR.booked=function(){var s=sess(S.p.id);var tz=myTz();var m=s.mentor;return '<div style="max-width:640px"><div class="eyebrow">'+(S.p.res?'Rescheduled':'Booked')+'</div><h1>'+(S.p.res?'New time set with ':'You are booked with ')+esc(first(m))+'</h1><div class="card" style="background:var(--sky);border-color:var(--sky)"><p class="mono" style="font-size:14px">'+esc(fFull(s.at,tz))+' '+tzShort(tz)+' · '+s.len+' MIN</p><p class="small">'+esc(first(m))+': '+esc(fFull(s.at,PEOPLE[m].tz))+' '+tzShort(PEOPLE[m].tz)+'</p><p class="small">Google Meet: <span class="mono">meet.google.com/kqt-wvzd-pmn</span></p></div>'+
+  banner('ok',(S.p.res?'Both calendars updated. ':'')+'Calendar invites with the Meet link went to you and '+esc(first(m))+'. A reminder comes 24 hours and 1 hour before.')+
+  '<div class="card"><h3>Prepare</h3><p class="small">Write one line about what you want from the call. '+esc(first(m))+' sees it before you meet.</p><input type="text" value="I want to know which teams to target first."></div><div class="row"><button class="btn primary" data-a="reschedule" data-id="'+s.id+'">Reschedule</button><button class="btn" data-a="cancelSess" data-id="'+s.id+'">Cancel</button><button class="btn" data-a="nav" data-to="home">Go home</button></div></div>';};
+SCR.guestDone=function(){return '<div style="max-width:620px"><div class="eyebrow">Booked as a guest</div><h1>You are booked with Sara</h1>'+banner('ok','We sent the invite and a link to claim your account to layla.mansour@mail.co.uk.')+'<button class="btn primary" data-a="nav" data-to="claimEmail">Open the claim email (mock)</button></div>';};
+SCR.claimEmail=function(){var s=S.sessions.filter(function(x){return x.mentee==='layla';})[0];return '<div class="email"><div class="eh">To: layla.mansour@mail.co.uk · Subject: Your session with Sara, and your account</div><div class="eb"><p>Hi Layla,</p><p>You are booked with Sara Haddad on <b>'+esc(fFull(s.at,'Europe/London'))+' GMT</b>.</p><p>Claim your mentorshape account to see notes and steps after the call. This link works once and expires in 7 days.</p><button class="btn primary" data-a="claim">Claim my account</button></div></div>';};
+SCR.session=function(){var s=sess(S.p.id);if(!s)return '<p>Session not found.</p>';var me=S.me,o=other(s,me);var tz=myTz();var lang=readerLang(me);
+  var head='<div class="eyebrow">Session</div><h1>'+esc(first(s.mentee))+' and '+esc(first(s.mentor))+'</h1><p class="mono">'+esc(fFull(s.at,tz))+' '+tzShort(tz)+' · '+s.len+' MIN · GOOGLE MEET</p>';
+  var out=head;var st=s.st;
+  if(st==='before'){out+='<div class="ai" style="margin-bottom:16px"><div class="row between"><h2 style="margin:0">Pre-session brief</h2>'+aib(lang)+'</div><p class="small muted">For both of you. It never shows anyone\'s private feedback.</p><div class="grid2" style="margin-top:8px"><div><h3>Goal status</h3><p class="small">Goal set 3 days ago: associate PM offer by 15 May 2027. 1 of 4 milestones done.</p><h3>Suggested agenda</h3><ol class="small" style="margin:0;padding-inline-start:18px"><li>How Sara moved from analyst to PM (10 min)</li><li>Which teams to target first (10 min)</li><li>What a strong case study looks like (10 min)</li></ol></div><div><h3>'+(me===s.mentee?'Questions you could ask':'Prep for you')+'</h3><ul class="small" style="margin:0;padding-inline-start:18px">'+(me===s.mentee?'<li>What did your first PM case study look like?</li><li>Fintech only, or a wider set of teams?</li><li>What would make you refer a junior candidate?</li>':'<li>Omar has no product job yet; strong analytics coursework.</li><li>He wants 3 target teams by January.</li>')+'</ul></div></div></div>'+
+    '<button class="btn ember" data-a="joinSess">Join session</button>';return out;}
+  if(st==='lobby'){if(s.waiting){var late=Math.round((S.now-s.at)/MIN);out+='<div class="card"><h2>Waiting for '+esc(first(o))+'</h2><p>'+esc(first(o))+' has not joined. It is '+late+' minutes past the start.</p>'+(late>=10?'<button class="btn primary" data-a="noShow">Mark '+esc(first(o))+' as no-show</button>':'<p class="small muted">After 10 minutes you can mark a no-show.</p><button class="mock" data-a="skip10">Skip ahead 10 minutes</button>')+'</div>';return out;}
+    var mine=s.rec[me],theirs=s.rec[o];
+    out+='<div class="card"><h2>Record this session for AI notes?</h2><p>Both of you must agree. Either of you can stop it at any time. '+(s.minor?'<b>Recording is off because a participant is under 18.</b>':'')+'</p><p class="small muted">Notes are never used to train models. You choose how long they are kept.</p>'+
+    '<table class="t"><tr><td>You</td><td>'+(mine==='yes'?'<span class="tag ok">'+CHECK+' Agreed</span>':mine==='no'?'<span class="tag">No recording</span>':'Waiting')+'</td></tr><tr><td>'+esc(first(o))+'</td><td>'+(theirs==='yes'?'<span class="tag ok">'+CHECK+' Agreed</span>':theirs==='no'?'<span class="tag">No recording</span>':'Waiting')+'</td></tr></table>'+
+    (mine?'':'<div class="row" style="margin-top:12px"><button class="btn ember" data-a="consent" data-v="yes">I agree to recording</button><button class="btn" data-a="consent" data-v="no">No recording, use typed notes</button></div>')+
+    (mine==='yes'&&!theirs?'<div style="margin-top:12px"><button class="mock" data-a="otherConsent" data-v="yes">'+esc(first(o))+' agrees</button> <button class="mock" data-a="otherConsent" data-v="no">'+esc(first(o))+' declines</button></div>':'')+'</div>';return out;}
+  if(st==='live'||st==='typed'){out+=(st==='live'?'<div class="banner"><span class="rec"><i></i> Recording with consent from both</span><button class="btn sm" data-a="stopRec" style="margin-inline-start:auto">Stop recording</button></div>':banner('','Not recording. Each of you can type notes; they stay private until the AI notes are made.'))+
+    '<div class="card"><h3>Your typed notes</h3><textarea id="typedIn"'+(lang==='ar'?' dir="rtl" lang="ar" class="ar"':'')+'>'+esc(s.typed[me]||'')+'</textarea>'+(st==='typed'?'<button class="btn sm" data-a="sampleNotes" style="margin-top:8px">Insert sample notes</button>':'')+'</div><button class="btn ember" data-a="endSess">End session</button>';return out;}
+  if(st==='writing'){out+=banner('ok','Session held. It counts toward both streaks.')+'<div class="ai"><span class="spin"></span> mentorshape AI is writing your notes. This takes under 5 minutes.</div>';return out;}
+  if(st==='pending'){out+=banner('ok','Session held. It counts toward both streaks.')+'<div class="ai"><div class="row between"><h2 style="margin:0">Notes are still being written</h2>'+aib(lang)+'</div><p class="small">mentorshape AI is slow right now. We will keep trying and tell you when the notes are ready. Your typed notes stay editable.</p></div><div class="card" style="margin-top:16px"><h3>Your typed notes</h3><textarea>Sara: pick 3 fintech teams, not 20. Write a one-page case study on a payments app.</textarea></div><button class="mock" data-a="modelBack">Model is back: retry now</button>';return out;}
+  if(st==='noshow'){out+=banner('warn','<b>'+esc(first(o))+' was marked as a no-show.</b> We told them. This was a free session, so there is nothing to refund. Your streak is not affected; '+esc(first(o))+'\'s week is not kept.')+'<button class="btn primary" data-a="startBook" data-m="'+o+'" data-o="'+s.offer+'">Rebook with '+esc(first(o))+'</button> <button class="btn" data-a="nav" data-to="discover">Find someone else</button>';return out;}
+  // ready or confirmed
+  var n=(lang==='ar'&&s.notes.ar)?s.notes.ar:s.notes.en;var ar=lang==='ar'&&s.notes.ar;var dir=ar?' dir="rtl" lang="ar"':'';
+  out+='<div class="ai"'+dir+'><div class="row between"><h2 style="margin:0" class="'+(ar?'ar':'')+'">'+(ar?'ملاحظات الجلسة':'Session notes')+'</h2>'+aib(ar?'ar':'en')+'</div>'+(s.auto?'<p class="small"><b>Confirmed automatically after 72 hours</b> because '+esc(first(s.mentor))+' did not confirm or edit.</p>':'')+
+   '<p class="'+(ar?'ar':'')+'" style="margin-top:8px;font-size:17px;line-height:26px">'+esc(n.summary)+'</p><div class="grid2"><div><h3 class="'+(ar?'ar':'')+'">'+(ar?'القرارات':'Decisions')+'</h3><ul class="small '+(ar?'ar':'')+'" style="margin:0;padding-inline-start:18px">'+n.decisions.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><h3 style="margin-top:10px" class="'+(ar?'ar':'')+'">'+(ar?'أسئلة مفتوحة':'Open questions')+'</h3><ul class="small '+(ar?'ar':'')+'" style="margin:0;padding-inline-start:18px">'+n.questions.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p class="small '+(ar?'ar':'')+'" style="margin-top:10px">'+(ar?'الهدف المرتبط: ':'Linked milestone: ')+'<b>'+esc(n.milestone)+'</b></p></div>'+
+   '<div><h3 class="'+(ar?'ar':'')+'">'+(ar?'الخطوات':'Steps')+'</h3>'+n.steps.map(function(x,i){var own=x.o==='omar'?s.mentee:s.mentor;return '<div class="row" style="margin-bottom:6px">'+(st==='ready'&&!s.conf[me]?'<input type="text" data-step="'+i+'" value="'+esc(x.t)+'" style="flex:1;min-width:160px"'+(ar?' class="ar"':'')+'>':'<span style="flex:1" class="small">'+esc(x.t)+'</span>')+'<span class="tag '+(own===s.mentee?'lime':'sky')+'">'+esc(first(own))+'</span><span class="mono">'+x.d+(ar?' أيام':' DAYS')+'</span></div>';}).join('')+'</div></div><p class="small" style="margin-top:8px">'+(ar?'من الملاحظات المكتوبة. مرتبط بلحظات الجلسة.':'From the '+(s.rec[s.mentee]==='yes'&&s.rec[s.mentor]==='yes'?'recording (with consent)':'typed notes')+'. Each step links to the moment it came from.')+'</p></div>';
+  var c=s.conf;out+='<div class="card" style="margin-top:16px"><table class="t"><tr><td>You</td><td>'+(c[me]?'<span class="tag ok">'+CHECK+' Confirmed</span>':'Not confirmed')+'</td></tr><tr><td>'+esc(first(o))+'</td><td>'+(c[o]?'<span class="tag ok">'+CHECK+' Confirmed</span>':'Not confirmed')+'</td></tr></table>';
+  if(st==='ready'){if(!c[me])out+='<div class="row" style="margin-top:12px"><button class="btn ember" data-a="confirmNotes">'+(ar?'تأكيد الملاحظات':'Confirm notes')+'</button><span class="small muted">'+(me===s.mentor?'Confirm within 24 hours to keep your streak.':'Either of you can edit before confirming.')+'</span></div>';
+    else out+='<p class="small" style="margin-top:12px">Waiting for '+esc(first(o))+'. Notes count as confirmed 72 hours after they were ready unless edited.</p><button class="mock" data-a="otherConfirm">'+esc(first(o))+' confirms</button>';
+    if(FLOW&&FLOW.n===14&&!c.sara)out+=' <button class="mock" data-a="skip72">Skip ahead 72 hours</button>';}
+  else out+='<p class="small" style="margin-top:12px;color:var(--ok)">'+CHECK+' Steps added to the plan.</p><div class="row"><button class="btn primary" data-a="nav" data-to="cycle" data-c="'+s.collab+'">Open your plan</button>'+(FLOW&&FLOW.n===14?'<button class="btn" data-a="nav" data-to="streak">Open your streak</button>':'')+'</div>';
+  out+='</div>';
+  if(st==='confirmed'&&s.held){out+='<div class="card"><h2>Two-way feedback</h2><p class="small muted">Private. '+esc(first(o))+' never sees your ratings. Both of you give feedback before the next session is planned.</p>';
+    if(s.fb[me])out+='<p style="color:var(--ok)">'+CHECK+' Your feedback is in.</p>'+(s.fb[o]?'<p style="color:var(--ok)">'+CHECK+' '+esc(first(o))+'\'s feedback is in. You can plan the next session.</p><button class="btn primary" data-a="planNext" data-c="'+s.collab+'">Plan next session</button>':'<p class="small">Waiting for '+esc(first(o))+'.</p><button class="mock" data-a="otherFb">'+esc(first(o))+' gives feedback</button>');
+    else{var f=S.draft.fb||{};out+='<p><b>How useful was it?</b></p><div class="stars">'+[1,2,3,4,5].map(function(v){return '<button data-a="fbSet" data-k="u" data-v="'+v+'" class="'+(f.u===v?'on':'')+'">'+v+'</button>';}).join('')+'</div><p style="margin-top:10px"><b>How honest and open was it?</b></p><div class="stars">'+[1,2,3,4,5].map(function(v){return '<button data-a="fbSet" data-k="h" data-v="'+v+'" class="'+(f.h===v?'on':'')+'">'+v+'</button>';}).join('')+'</div><label class="fld" style="margin-top:10px"><span>Private note (optional)</span><input type="text"></label><button class="btn primary" data-a="submitFb"'+(f.u&&f.h?'':' disabled')+'>Submit feedback</button>';}
+    out+='</div>';}
+  return out;};
+SCR.cycle=function(){var me=S.me;var cid=S.p.c||Object.keys(S.collabs).filter(function(k){var c=S.collabs[k];return c.mentee===me||c.mentor===me;})[0];var c=S.collabs[cid];
+  if(!c)return '<div class="eyebrow">Plan</div><h1>Your plan</h1><div class="empty"><div>No active collab yet. When someone accepts your request, the cycle space opens here.</div></div>';
+  var o=me===c.mentee?c.mentor:c.mentee;var tab=S.p.tab||'plan';var of=offer(c.offer);var g=S.goal[c.mentee];var wk=Math.min(3,Math.floor((S.now-c.start)/(7*D)));
+  var out='<div class="eyebrow">'+esc(of&&of.type==='cycle'?of.months+'-month cycle':'Collab')+' with '+esc(nm(o))+'</div><h1>'+esc(of?of.title:'')+'</h1>';
+  if(S.p.justStarted)out+=banner('ok','<b>The collab is active.</b> '+esc(first(c.mentee))+' has been told. The first session can be booked now.');
+  out+='<div class="card"><div class="week">'+[0,1,2,3].map(function(i){return '<span class="'+(i<wk?'done':i===wk?'now':'')+'">Week '+(i+1)+'</span>';}).join('')+'</div>'+(g?'<p class="small" style="margin-top:10px">Goal: <b>'+esc(g.outcome)+'</b></p>':'')+'</div>';
+  out+='<div class="tabs">'+['plan','notes','files','thread'].map(function(t){return '<button data-a="cTab" data-t="'+t+'" class="'+(tab===t?'on':'')+'">'+t[0].toUpperCase()+t.slice(1)+'</button>';}).join('')+'</div>';
+  if(tab==='plan'){var steps=S.steps.filter(function(s){return s.collab===cid;});out+=steps.length?'<div class="card"><div class="list">'+steps.map(function(s){return '<div class="row between"><label class="row"><input type="checkbox" data-a="stepDone" data-id="'+s.id+'"'+(s.done?' checked':'')+(s.owner!==me?' disabled':'')+'> <span'+(s.done?' style="text-decoration:line-through"':'')+'>'+esc(s.title)+'</span></label><span class="row"><span class="tag '+(s.owner===c.mentee?'lime':'sky')+'">'+esc(first(s.owner))+'</span><span class="mono">DUE '+esc(fDay(s.due,myTz()).toUpperCase())+'</span></span></div>';}).join('')+'</div></div>':'<div class="empty"><div>No steps yet. Confirmed steps from your session notes land here.</div></div>';}
+  if(tab==='notes'){var ns=S.sessions.filter(function(s){return s.collab===cid&&s.notes;});out+=ns.length?ns.map(function(s){return '<div class="ai" style="margin-bottom:8px"><div class="row between"><b>'+esc(fDay(s.at,myTz()))+'</b>'+aib('en')+'</div><p class="small">'+esc(s.notes.en.summary)+'</p></div>';}).join(''):'<div class="empty"><div>No notes yet.</div></div>';}
+  if(tab==='files')out+='<div class="card"><div class="list"><div class="row between"><span>case-study-v1.pdf</span><span class="small muted">Omar · 3 days ago</span></div><div class="row between"><span>Metrics checklist (Notion link)</span><span class="small muted">'+esc(first(c.mentor))+' · 2 days ago</span></div></div></div>';
+  if(tab==='thread')out+='<div class="card"><div class="list">'+c.thread.map(function(m){return '<div><b>'+esc(first(m.from))+':</b> '+esc(m.t)+'</div>';}).join('')+'</div><div class="row" style="margin-top:10px"><input type="text" id="thIn" style="flex:1" placeholder="Write a message"><button class="btn primary sm" data-a="thSend" data-c="'+cid+'">Send</button></div></div>';
+  var gt=gated(cid);out+='<div class="card"><h3>Next session</h3>'+(gt?'<p class="small">'+WARN+' Both of you give feedback on the last session first. Waiting for: <b>'+gt.miss.map(function(p){return p===me?'you':first(p);}).join(', ')+'</b>.</p><div class="row"><button class="btn primary" disabled>Plan next session</button>'+(gt.miss.indexOf(me)>-1?'<button class="btn" data-a="nav" data-to="session" data-id="'+gt.s.id+'">Give feedback</button>':'')+'</div>':'<button class="btn primary" data-a="planNext" data-c="'+cid+'">Plan next session</button>')+'</div>';
+  return out;};
+SCR.streak=function(){var me=S.me;var st=S.streak[me]||{run:0};var r=roleOf(me);var wd=new Date(S.now+4*H).getUTCDay();var kept=r==='mentee'?(st.step||st.session):st.kept;
+  var days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];var idx=(wd+6)%7;
+  var out='<div class="eyebrow">Weekly streak</div><div class="card" style="background:var(--midnight);color:var(--onm);border-color:var(--midnight)"><div class="row">'+FLAME+'<span class="num">'+st.run+'</span><span>weeks in a row</span></div><div class="week" style="margin-top:14px">'+days.map(function(d,i){return '<span style="'+(i===idx?'background:var(--ember);color:var(--midnight)':(kept&&i<idx?'background:var(--lime);color:var(--midnight)':'background:var(--m700);color:var(--onm)'))+'">'+d+'</span>';}).join('')+'</div></div>';
+  if(r==='mentee'){if(kept)out+=banner('ok','<b>This week is kept.</b> Your streak is now '+st.run+' weeks.');
+    else{out+=banner('warn','<b>Your streak is at risk.</b> Log one step by Sunday to keep it.');var sug=S.steps.filter(function(s){return s.owner===me&&!s.done;})[0];if(sug)out+='<div class="card"><div class="eyebrow">Suggested step</div><div class="row between"><b>'+esc(sug.title)+'</b><button class="btn ember" data-a="stepDone" data-id="'+sug.id+'">Mark it done</button></div></div>';}}
+  else{out+=kept?banner('ok','<b>On track this week.</b> Every booked session attended and notes confirmed within 24 hours.'):banner('warn','<b>This week is not kept.</b> '+esc(st.why)+' Next week is a fresh start.');}
+  out+='<div class="card"><h3>How the streak works</h3><table class="t"><tr><td><span class="tag lime">Mentee</span></td><td>One step done or one session held in the week</td></tr><tr><td><span class="tag sky">Mentor</span></td><td>Every booked session attended, and notes confirmed within 24 hours</td></tr></table><p class="small muted" style="margin-top:8px">Weeks run Monday to Sunday in your time zone.</p></div>';
+  return out;};
+SCR.settings=function(){var me=S.me;var f=S.digest[me]||'weekly';var tz=myTz();var steps=S.steps.filter(function(s){return s.owner===me&&!s.done;});var nx=S.sessions.filter(function(s){return (s.mentee===me||s.mentor===me)&&s.at>S.now;})[0];var rq=S.requests.filter(function(q){return (q.from===me||q.to===me)&&q.status==='pending';});
+  return '<div class="eyebrow">Settings</div><h1>Email digest</h1><div class="grid2"><div class="card"><h3>How often</h3><div class="seg">'+['off','daily','weekly'].map(function(v){return '<button data-a="digest" data-v="'+v+'" class="'+(f===v?'on':'')+'">'+v[0].toUpperCase()+v.slice(1)+'</button>';}).join('')+'</div><p class="small muted" style="margin-top:8px">'+(f==='daily'?'Every morning at 10:00 '+tzShort(tz)+'.':f==='weekly'?'Sunday at 10:00 '+tzShort(tz)+'.':'No digest. Session reminders still arrive.')+'</p><p class="small">Language: English (from your profile). Arabic users get it in Arabic.</p></div>'+
+  '<div>'+(f==='off'?'<div class="empty"><div>Digest is off.</div></div>':'<div class="email"><div class="eh">Subject: Your '+(f==='daily'?'day':'week')+' on mentorshape · '+steps.length+(steps.length===1?' step':' steps')+' due</div><div class="eb"><p>Hi '+esc(first(me))+',</p><h3>Steps due</h3>'+(steps.length?'<ul class="small" style="padding-inline-start:18px">'+steps.map(function(s){return '<li>'+esc(s.title)+' · due '+esc(fDay(s.due,tz))+'</li>';}).join('')+'</ul>':'<p class="small muted">Nothing due.</p>')+'<h3>Next session</h3><p class="small">'+(nx?esc(nm(other(nx,me)))+' · '+esc(fFull(nx.at,tz))+' '+tzShort(tz):'None booked.')+'</p><h3>Requests waiting</h3><p class="small">'+(rq.length?rq.map(function(q){return q.from===me?'You asked '+esc(nm(q.to))+'. No reply yet.':esc(nm(q.from))+' asked you.';}).join('<br>'):'None.')+'</p><button class="btn sm primary">Open mentorshape</button></div></div>')+'</div></div>';};
+SCR.checkout=function(){var d=S.draft;var pm=d.pm||'card';return '<div style="max-width:640px">'+banner('warn','<b>Preview only.</b> Paid offers are off in Phase 0 (flag <span class="mono">paid_offers</span>). Nothing is charged.')+'<div class="eyebrow">Checkout</div><h1>CV and portfolio review with Sara</h1><div class="card"><table class="t"><tr><td>60-minute session</td><td class="mono" style="text-align:end">AED 333.33</td></tr><tr><td>VAT 5%</td><td class="mono" style="text-align:end">AED 16.67</td></tr><tr><td><b>Total</b></td><td class="mono" style="text-align:end"><b>AED 350</b></td></tr></table>'+
+  '<label class="fld" style="margin-top:12px"><span>Email for receipt and VAT invoice</span><input type="email" value="omar.h@dunes.ac.ae"></label><p class="small muted">Checking out as a guest. You can claim an account later.</p><div class="seg" style="margin:8px 0 12px">'+['card','apple','google'].map(function(v){return '<button data-a="pm" data-v="'+v+'" class="'+(pm===v?'on':'')+'">'+{card:'Card',apple:'Apple Pay',google:'Google Pay'}[v]+'</button>';}).join('')+'</div>'+
+  (pm==='card'?'<label class="fld"><span>Card number</span><input type="text" value="4242 4242 4242 4242"></label>':'')+'<div class="banner"><div class="small"><b>Refund terms:</b> full refund if you cancel at least 24 hours before. No refund after that.</div></div><button class="btn ember full" data-a="pay">Pay AED 350</button></div></div>';};
+SCR.checkoutDone=function(){return '<div style="max-width:640px">'+banner('ok','<b>Paid (mock).</b> A VAT invoice was emailed to omar.h@dunes.ac.ae. The session is in your library.')+'<button class="btn primary" data-a="nav" data-to="payout">Set up payouts (mock)</button> <button class="btn" data-a="nav" data-to="offerNew">Back to offers</button></div>';};
+SCR.payout=function(){return '<div style="max-width:640px">'+banner('warn','Preview only. The payment provider is not chosen yet.')+'<div class="eyebrow">Payouts</div><h1>Get paid for paid offers</h1><p class="muted">Needed only before your first paid offer goes live.</p><div class="card"><label class="fld"><span>Identity check</span><input type="text" value="Passport · uploaded" disabled></label><label class="fld"><span>Bank account (IBAN)</span><input type="text" value="GB29 NWBK 6016 1331 9268 19"></label><label class="fld"><span>Currency</span><select><option>AED</option><option>GBP</option></select></label><label class="fld"><span>Schedule</span><select><option>Weekly</option><option>Monthly</option></select></label><button class="btn ember" data-a="submitPayout">Submit for checks</button></div></div>';};
+
+/* ---------- actions ---------- */
+var A={};
+A.nav=function(el){var to=el.dataset.to;var p={};if(el.dataset.id)p.id=el.dataset.id;if(el.dataset.h)p.h=el.dataset.h;if(el.dataset.c)p.c=el.dataset.c;if(to==='session'&&!p.id){var s=S.sessions.filter(function(x){return x.mentee===S.me||x.mentor===S.me;})[0];if(s)p.id=s.id;}
+  if(to==='goal'){S.draft.goal=S.goal[S.me]?clone(S.goal[S.me]):null;}if(to==='offerNew'&&FLOW&&FLOW.n===12)p.type=S.draft.offerType||'resource';go(to,p);};
+A.checkHandle=function(){var v=document.getElementById('handleIn').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');S.draft.handle=v;S.draft.handleChecked=!!v;S.draft.handleTaken=['sara','hamad','dev','admin'].indexOf(v)>-1;};
+A.pickHandle=function(el){S.draft.handle=el.dataset.h;S.draft.handleChecked=true;S.draft.handleTaken=false;};
+A.claimHandle=function(){go('signup');};
+A.magic=function(){if(document.getElementById('suDob').value==='2009'){toast('Under 18: a guardian approval email is sent first (N4).');}go('magic');};
+A.openMagic=function(){S.me='omar';S.signedIn.omar=true;ev('signup_completed','onelink');go('role');};
+A.pickRole=function(el){S.draft.role=el.dataset.r;};
+A.roleNext=function(){var r=S.draft.role;ev('role_selected');if(S.me==='omar'){S.ol.omar.mode=r==='both'?'both':'mentee';go('goal');}else if(r==='reverse'){PEOPLE[S.me].role=S.me==='dev'?'reverse':PEOPLE[S.me].role;go('reverseSetup');}else go('mentorSetup');};
+A.fillWords=function(){S.draft.words=GOAL_OMAR.words;};
+A.sharpen=function(){var w=document.getElementById('gWords');S.draft.words=w?w.value:S.draft.words;if(!S.draft.words){toast('Write a few words first.');return;}S.draft.sharpening=true;S.draft.goal=null;setTimeout(function(){S.draft.sharpening=false;if(S.flags.modelDown){S.draft.goalFail=true;}else{var g=clone(GOAL_OMAR);g.milestones.forEach(function(m){m.done=false;});var by=document.getElementById('gBy');if(by&&by.value==='2027-03-31'){g.outcome='Land an associate PM or product internship offer by 31 March 2027.';g.date='2027-03-31';}S.draft.goal=g;}render();},700);};
+A.msAdd=function(){syncMs();var g=S.draft.goal;if(g.milestones.length<5)g.milestones.push({t:'New milestone',d:g.date,done:false});};
+A.msDel=function(el){syncMs();var g=S.draft.goal;if(g.milestones.length>3)g.milestones.splice(+el.dataset.i,1);};
+function syncMs(){var ins=document.querySelectorAll('[data-ms]');var g=S.draft.goal;if(!g)return;for(var i=0;i<ins.length;i++)g.milestones[+ins[i].dataset.ms].t=ins[i].value;var o=document.getElementById('gOut');if(o)g.outcome=o.value;}
+A.gPriv=function(el){syncMs();S.draft.goal.privacy=el.dataset.v;};
+A.saveGoal=function(){syncMs();S.goal[S.me]=S.draft.goal;S.checklist[S.me].goal=true;S.checklist[S.me].headline=true;delete S.fresh[S.me];toast('Goal saved');go('home');};
+A.saveManual=function(){var v=document.getElementById('gOutcome').value||'My goal';S.goal[S.me]={words:S.draft.words||'',outcome:v,measure:'',date:'2027-05-15',privacy:'public',milestones:[]};S.checklist[S.me].goal=true;delete S.fresh[S.me];toast('Goal saved. You can sharpen it later.');go('home');};
+A.dismissCl=function(){S.dismissed[S.me]=true;};
+A.clDo=function(el){S.checklist[S.me][el.dataset.k]=true;};
+A.mode=function(el){S.ol[S.me].mode=el.dataset.m;};
+A.olTab=function(el){S.p.tab=el.dataset.m;};
+A.blkUp=function(el){var b=S.ol[S.me].blocks,i=+el.dataset.i;if(i>0){var t=b[i];b[i]=b[i-1];b[i-1]=t;}};
+A.blkDown=function(el){var b=S.ol[S.me].blocks,i=+el.dataset.i;if(i<b.length-1){var t=b[i];b[i]=b[i+1];b[i+1]=t;}};
+A.blkHide=function(el){var b=S.ol[S.me].blocks[+el.dataset.i];b.hidden=!b.hidden;};
+A.blkFeat=function(el){var bs=S.ol[S.me].blocks;var i=+el.dataset.i;var on=!bs[i].featured;bs.forEach(function(b){b.featured=false;});bs[i].featured=on;};
+A.blkAdd=function(){var t=document.getElementById('nbType').value,ti=document.getElementById('nbTitle').value||'New block';S.ol[S.me].blocks.push({id:'n'+Date.now(),type:t,title:ti,hidden:false,featured:false});S.draft.nbTitle='';toast('Block added at the bottom');};
+A.vis=function(el){var o=S.ol[S.me];o.vis[el.dataset.k]=el.checked;};
+A.publish=function(){var o=S.ol[S.me];o.published=true;var cl=S.checklist[S.me];if(cl){cl.onelink=true;cl.photo=true;cl.headline=true;}delete S.fresh[S.me];ev('onelink_published');toast('Published. Your page is live.');go('onelink',{h:S.me});};
+A.copyLink=function(){try{navigator.clipboard&&navigator.clipboard.writeText('https://mentorshape.com/'+S.me).catch(function(){});}catch(e){}S.draft.copied=true;if(S.checklist[S.me])S.checklist[S.me].share=true;ev('onelink_shared','onelink');};
+A.shareSheet=function(){ev('onelink_shared','onelink');toast('Share sheet opened (on phones this is the native share sheet)');};
+A.topic=function(el){var a=S.draft.topics,t=el.dataset.t,i=a.indexOf(t);if(i>-1)a.splice(i,1);else a.push(t);};
+A.chipArr=function(el){var a=S.draft[el.dataset.k],t=el.dataset.t,i=a.indexOf(t);if(i>-1)a.splice(i,1);else a.push(t);};
+A.connectCal=function(){S.draft.cal=true;if(S.checklist[S.me])S.checklist[S.me].calendar=true;};
+A.toFirstOffer=function(){go('offerNew',{type:S.me==='hamad'?'cycle':'session'});};
+A.ofType=function(el){S.draft.offerType=el.dataset.t;go('offerNew',{type:el.dataset.t});};
+A.saveOffer=function(){var t=S.p.type||'session';var ti=document.getElementById('ofTitle').value;S.offers.push({id:'o_'+S.me+'_'+Date.now(),owner:S.me,type:t,title:ti,lengths:t==='session'?[S.me==='dev'?45:30]:null,months:t==='cycle'?1:null,price:0});ev('offer_created');if(S.checklist[S.me])S.checklist[S.me].offer=true;
+  if(S.ol[S.me]){var hasOffer=S.ol[S.me].blocks.some(function(b){return b.type==='offer';});if(!hasOffer)S.ol[S.me].blocks.unshift({id:'of'+Date.now(),type:'offer',title:ti,hidden:false,featured:true});}
+  if(S.fresh[S.me]){toast('Offer saved. Now set up your page.');go('editor');}else toast('Offer saved');};
+A.devDiscover=function(){S.draft.disc={q:'',type:'reverse',price:'any',week:false,lang:'any'};go('discover');};
+A.discF=function(el){S.draft.disc[el.dataset.k]=el.value;};
+A.discWeek=function(el){S.draft.disc.week=el.checked;};
+A.discSearch=function(){S.draft.disc.q=document.getElementById('discQ').value;};
+A.discFix=function(el){var k=el.dataset.k,d=S.draft.disc;if(k==='week')d.week=false;if(k==='lang')d.lang='any';if(k==='q')d.q='';};
+A.notRel=function(el){S.notRelevant.push(el.dataset.id);S.draft.nrMsg=first(el.dataset.id);toast('Saved: not relevant');};
+A.startRequest=function(el){var to=el.dataset.to;if(S.me==='visitor'||S.me==='layla'){toast('Sign in to request a cycle');return;}S.draft.note='';S.draft.drafting=!S.flags.modelDown;go('request',{to:to});if(S.draft.drafting)setTimeout(function(){S.draft.drafting=false;S.draft.note=draftNote(to);render();},800);};
+A.redraft=function(){A.startRequest({dataset:{to:S.p.to}});};
+A.clearNote=function(){S.draft.note='';};
+A.sendRequest=function(){var to=S.p.to;var note=document.getElementById('rqNote').value;var o=visibleOffers(to).filter(function(x){return x.type==='cycle';})[0]||visibleOffers(to)[0];S.requests.push({id:'r'+Date.now(),from:S.me,to:to,offer:o.id,note:note,status:'pending',sent:S.now,nudged:false,commit:document.getElementById('rqCommit').value});ev('request_sent','discover');toast('Request sent to '+first(to));go('home');};
+A.showDecline=function(el){S.p.decline=el.dataset.id;S.p.counter=null;};
+A.showCounter=function(el){S.p.counter=el.dataset.id;S.p.decline=null;};
+A.decline=function(el){var q=S.requests.filter(function(x){return x.id===el.dataset.id;})[0];q.status='declined';S.p.decline=null;toast('Declined. '+first(q.from)+' gets suggestions for other mentors.');};
+A.counter=function(el){var q=S.requests.filter(function(x){return x.id===el.dataset.id;})[0];q.status='countered';S.p.counter=null;toast('Counter-offer sent');};
+A.acceptReq=function(el){var q=S.requests.filter(function(x){return x.id===el.dataset.id;})[0];q.status='accepted';addCollab('c_'+q.to,q.from,q.to,q.offer,S.now);ev('request_accepted','discover');go('cycle',{c:'c_'+q.to,justStarted:true});};
+A.startBook=function(el){S.draft.slot=null;S.draft.tz=null;go('book',{m:el.dataset.m,o:el.dataset.o});};
+A.tzSel=function(el){S.draft.tz=el.value;};
+A.pickSlot=function(el){S.draft.slot=+el.dataset.ms;};
+A.confirmBook=function(){var m=S.p.m;var mode=S.p.mode||'new';
+  if(mode==='reschedule'){var s=sess(S.p.id);s.at=S.draft.slot;S.draft.slot=null;go('booked',{id:s.id,res:true});return;}
+  var guest=S.me==='layla'&&!S.signedIn.layla;var cid=S.p.c||('c_'+m);if(!S.collabs[cid]&&!guest)addCollab(cid,S.me,m,S.p.o,S.now);
+  var s2=addSession({mentee:S.me,mentor:m,offer:S.p.o||(visibleOffers(m)[0]||{}).id,collab:cid,at:S.draft.slot,tpl:m,guest:guest});S.draft.slot=null;ev('session_booked',guest?'onelink':(mode==='cycle'?'collab':'onelink'));
+  if(guest){go('guestDone');return;}go('booked',{id:s2.id});};
+A.reschedule=function(el){var s=sess(el.dataset.id);S.draft.slot=null;go('book',{m:s.mentor,o:s.offer,mode:'reschedule',id:s.id});};
+A.cancelSess=function(el){var s=sess(el.dataset.id);s.st='cancelled';S.sessions=S.sessions.filter(function(x){return x!==s;});toast('Cancelled inside the free window. Both calendars updated.');go('home');};
+A.claim=function(){S.signedIn.layla=true;ev('signup_completed','guest_claim');go('home');};
+A.joinSess=function(){var s=sess(S.p.id);s.st='lobby';};
+A.consent=function(el){var s=sess(S.p.id);s.rec[S.me]=el.dataset.v;if(el.dataset.v==='no'){s.st='typed';}else{ev('recording_consented');var o=other(s,S.me);if(s.rec[o]==='yes')s.st='live';}};
+A.otherConsent=function(el){var s=sess(S.p.id);var o=other(s,S.me);s.rec[o]=el.dataset.v;if(el.dataset.v==='yes'&&s.rec[S.me]==='yes')s.st='live';else if(el.dataset.v==='no')s.st='typed';};
+A.stopRec=function(){var s=sess(S.p.id);s.st='typed';s.rec[S.me]='no';toast('Recording stopped. Typed notes continue.');};
+A.sampleNotes=function(){var s=sess(S.p.id);s.typed[S.me]=TYPED[S.me]||TYPED.omar;};
+A.endSess=function(){var s=sess(S.p.id);var ti=document.getElementById('typedIn');if(ti)s.typed[S.me]=ti.value;s.held=true;ev('session_held');var st=S.streak[s.mentee];if(st&&!st.session){st.session=true;}
+  if(S.flags.modelDown){s.st='pending';return;}s.st='writing';var id=s.id;setTimeout(function(){var x=sess(id);if(!x||x.st!=='writing')return;x.notes=clone(NOTES[x.tpl]||NOTES.sara);x.readyAt=S.now;x.st='ready';ev('notes_ready');render();},1100);};
+A.modelBack=function(){S.flags.modelDown=false;var s=sess(S.p.id);s.st='writing';var id=s.id;setTimeout(function(){var x=sess(id);x.notes=clone(NOTES[x.tpl]||NOTES.sara);x.readyAt=S.now;x.st='ready';ev('notes_ready');render();},900);};
+function syncSteps(s){var ins=document.querySelectorAll('[data-step]');var lang=readerLang(S.me);var n=(lang==='ar'&&s.notes.ar)?s.notes.ar:s.notes.en;for(var i=0;i<ins.length;i++){var k=+ins[i].dataset.step;if(n.steps[k].t!==ins[i].value){n.steps[k].t=ins[i].value;s.edited[S.me]=S.now;if(n!==s.notes.en&&s.notes.en.steps[k])s.notes.en.steps[k].t=s.notes.en.steps[k].t+' (edited)';}}}
+function bothConfirmed(s){if(s.conf[s.mentee]&&s.conf[s.mentor]){s.st='confirmed';pushSteps(s);ev('notes_confirmed');}}
+A.confirmNotes=function(){var s=sess(S.p.id);syncSteps(s);s.conf[S.me]=S.now;bothConfirmed(s);};
+A.otherConfirm=function(){var s=sess(S.p.id);s.conf[other(s,S.me)]=S.now;bothConfirmed(s);};
+A.skip72=function(){var s=sess(S.p.id);S.now=s.readyAt+72*H+5*MIN;s.conf.sara=S.now;s.auto=true;S.streak.sara.kept=false;S.streak.sara.why='Your notes with Omar were not confirmed within 24 hours.';bothConfirmed(s);};
+A.fbSet=function(el){S.draft.fb=S.draft.fb||{};S.draft.fb[el.dataset.k]=+el.dataset.v;};
+A.submitFb=function(){var s=sess(S.p.id);s.fb[S.me]=S.draft.fb;S.draft.fb={};ev('feedback_submitted');};
+A.otherFb=function(){var s=sess(S.p.id);s.fb[other(s,S.me)]={u:4,h:5};};
+A.planNext=function(el){var c=S.collabs[el.dataset.c];if(gated(el.dataset.c)){toast('Both of you give feedback first');return;}S.draft.slot=null;S.draft.tz=null;go('book',{m:c.mentor,o:c.offer,mode:'cycle',c:c.id});};
+A.cTab=function(el){S.p.tab=el.dataset.t;};
+A.stepDone=function(el){var s=S.steps.filter(function(x){return x.id===el.dataset.id;})[0];s.done=!s.done;if(s.done){ev('step_completed');var st=S.streak[S.me];if(st&&roleOf(S.me)==='mentee'&&!st.step&&!st.session){st.step=true;st.run+=1;ev('streak_week_kept');toast('Week kept. '+st.run+' weeks in a row.');}else if(st)st.step=true;}};
+A.thSend=function(el){var v=document.getElementById('thIn').value;if(!v)return;S.collabs[el.dataset.c].thread.push({from:S.me,t:v});};
+A.digest=function(el){S.digest[S.me]=el.dataset.v;S.draft.digestSwitched=true;};
+A.previewCheckout=function(){S.draft.pm='card';go('checkout');};
+A.pm=function(el){S.draft.pm=el.dataset.v;};
+A.pay=function(){ev('checkout_completed','onelink');go('checkoutDone');};
+A.submitPayout=function(){S.draft.payoutsReady=true;ev('payout_enabled');toast('Payouts ready (mock)');go('offerNew',{type:S.draft.offerType||'resource'});};
+A.skipExpiry=function(){S.now+=5*D;S.requests.forEach(function(q){if(q.status==='pending'&&S.now-q.sent>=7*D)q.status='expired';});};
+A.skip10=function(){S.now+=10*MIN;};
+A.noShow=function(){var s=sess(S.p.id);s.st='noshow';s.waiting=false;var o=other(s,S.me);if(S.streak[o])S.streak[o].kept=false;};
+A.toastOnly=function(el){toast(el.dataset.t);};
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el||el.disabled)return;var a=el.dataset.a;if(el.tagName==='SELECT'||(el.tagName==='INPUT'&&(el.type==='checkbox')&&a!=='stepDone'))return;if(!A[a])return;e.preventDefault();A[a](el);render();});
+document.addEventListener('change',function(e){var el=e.target;var a=el.dataset&&el.dataset.a;if(!a||!A[a])return;if(el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type==='checkbox')){A[a](el);render();}});
+document.addEventListener('input',function(e){if(e.target.id==='rqNote')S.draft.note=e.target.value;if(e.target.id==='nbTitle')S.draft.nbTitle=e.target.value;if(e.target.id==='gWords')S.draft.words=e.target.value;if(e.target.id==='handleIn'){S.draft.handle=e.target.value;S.draft.handleChecked=false;}});
+document.getElementById('persona').addEventListener('change',function(e){S.me=e.target.value;FLOW=null;S.draft={};go(S.me==='visitor'?'landing':(S.me==='layla'&&!S.signedIn.layla?'onelink':'home'),S.me==='layla'&&!S.signedIn.layla?{h:'sara'}:{});render();});
+// drag to reorder blocks (mouse); buttons are the keyboard path
+var dragI=null;document.addEventListener('dragstart',function(e){var r=e.target.closest&&e.target.closest('.blockrow');if(!r)return;var rows=[].slice.call(document.querySelectorAll('.blockrow[draggable]'));dragI=rows.indexOf(r);});
+document.addEventListener('dragover',function(e){if(dragI!==null&&e.target.closest&&e.target.closest('.blockrow'))e.preventDefault();});
+document.addEventListener('drop',function(e){var r=e.target.closest&&e.target.closest('.blockrow');if(!r||dragI===null)return;e.preventDefault();var rows=[].slice.call(document.querySelectorAll('.blockrow[draggable]'));var j=rows.indexOf(r);var b=S.ol[S.me].blocks;var it=b.splice(dragI,1)[0];b.splice(j,0,it);dragI=null;render();});
+
+document.getElementById('flowgrid').innerHTML=FLOWS.map(function(f){return '<button data-n="'+f.n+'" type="button">'+f.n+' · '+esc(f.name)+'</button>';}).join('');
+document.getElementById('flowgrid').addEventListener('click',function(e){var b=e.target.closest('button[data-n]');if(!b)return;e.stopPropagation();startFlow(+b.dataset.n);});
+window.__proto={startFlow:startFlow,state:function(){return S;}};
+S=base();go('home');render();renderLog();
+})();
+</script>
+</body>
+</html>

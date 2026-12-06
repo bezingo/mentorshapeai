@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mentorshape · 02 University and org pilot · prototype</title>
+<style>
+:root{
+  --midnight:#1a1550;--m700:#2a2470;--sky:#9dc4ff;--lime:#e2f79e;--blush:#ffdce3;--ember:#ff5122;--ember-text:#b3320b;
+  --on-tint:#1a1550;--on-midnight:#f3f3fa;--s100:#f3f3fa;--s000:#ffffff;--s200:#e8e8f3;--ink:#1a1550;--muted:#4f4c78;--subtle:#64618c;
+  --line:#dcdbea;--line-strong:#7f7ca8;--focus:#c2380d;--success:#17704a;--warning:#8a5300;--danger:#bf2a1f;
+  --sans:"Instrument Sans","IBM Plex Sans Arabic","Helvetica Neue",Arial,sans-serif;
+  --mono:"DM Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r-sm:8px;--r-md:12px;--r-lg:20px;--r-pill:999px;
+  --float:0 1px 2px rgba(26,21,80,.08),0 12px 32px rgba(26,21,80,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);font-size:15px;line-height:22px;color:var(--ink);background:var(--s100)}
+html[lang=ar] body{font-family:"IBM Plex Sans Arabic","Instrument Sans",Tahoma,sans-serif;letter-spacing:0}
+h1,h2,h3{margin:0}
+.h1{font-size:32px;line-height:34px;font-weight:600;letter-spacing:-.02em}
+html[lang=ar] .h1{letter-spacing:0;line-height:1.3}
+.title{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+html[lang=ar] .title{letter-spacing:0}
+.eyebrow{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html[lang=ar] .eyebrow{letter-spacing:0;text-transform:none}
+.body-s{font-size:13px;line-height:18px}
+.muted{color:var(--muted)} .subtle{color:var(--subtle)}
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.02em}
+.num{font-family:var(--mono);font-size:40px;line-height:40px;font-weight:500;letter-spacing:-.02em}
+a{color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:none}
+html[dir=rtl] .ic.is-dir{transform:scaleX(-1)}
+
+/* Try these flows */
+#flows{background:var(--midnight);color:var(--on-midnight);border-bottom:1px solid var(--m700)}
+#flows>summary{cursor:pointer;padding:10px 16px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
+#flows>summary::-webkit-details-marker{display:none}
+#flows>summary::before{content:"+";display:inline-block;width:18px;text-align:center;font-family:var(--mono)}
+#flows[open]>summary::before{content:"−"}
+#flowList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;padding:0 16px 14px;max-height:46vh;overflow:auto}
+.flowbtn{background:var(--m700);color:var(--on-midnight);border:1px solid #3b3590;border-radius:var(--r-sm);padding:8px 10px;text-align:start;cursor:pointer;font-size:13px;line-height:18px}
+.flowbtn b{font-family:var(--mono);font-weight:500;margin-inline-end:6px}
+.flowbtn.edge{border-style:dashed}
+.flowbtn.on{outline:2px solid var(--sky)}
+#instr{background:var(--lime);color:var(--on-tint);padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#instr[hidden]{display:none}
+#instr button{background:none;border:1.5px solid var(--on-tint);border-radius:var(--r-pill);padding:2px 10px;cursor:pointer;font-size:13px}
+
+/* Top bar */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--s000);border-bottom:1px solid var(--line)}
+.logo{display:flex;gap:8px;align-items:center;font-weight:700;font-size:17px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--s200);border-radius:var(--r-pill);padding:3px}
+.seg button{border:0;background:none;border-radius:var(--r-pill);padding:4px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.seg button.on{background:var(--midnight);color:#fff}
+select.sel,input.inp,textarea.inp{border:1.5px solid var(--line-strong);border-radius:var(--r-sm);background:var(--s000);padding:7px 10px;min-height:38px;width:100%}
+select.sel.small{width:auto;min-height:32px;padding:4px 8px}
+textarea.inp{font-family:var(--mono);font-size:12px;line-height:18px;min-height:150px}
+
+/* Layout */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:calc(100vh - 120px)}
+nav#nav{background:var(--midnight);color:var(--on-midnight);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+nav#nav .who{padding:6px 10px 14px;font-size:13px;color:#bdbbdd}
+nav#nav .who b{display:block;color:#fff;font-size:15px}
+nav#nav .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a3a1cc;padding:12px 10px 4px}
+html[lang=ar] nav#nav .grp{letter-spacing:0}
+nav#nav button{background:none;border:0;color:var(--on-midnight);text-align:start;padding:8px 12px;border-radius:var(--r-pill);cursor:pointer;font-weight:600;font-size:14px}
+nav#nav button.on{background:var(--s100);color:var(--midnight)}
+nav#nav button:hover:not(.on){background:var(--m700)}
+main{padding:24px;max-width:1200px;width:100%}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack>*,.grid2>*,.grid3>*{min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--s000);border:1px solid var(--line);border-radius:var(--r-md);padding:24px}
+.card.tight{padding:16px}
+.panel{border-radius:var(--r-lg)}
+.band{background:var(--midnight);color:var(--on-midnight);border-radius:var(--r-lg);padding:32px;position:relative;overflow:hidden}
+.band .muted{color:#bdbbdd}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field>span{font-weight:600;font-size:14px}
+.help{font-size:13px;color:var(--muted)}
+.err{color:var(--danger);font-size:13px;display:flex;gap:6px;align-items:center}
+.ok{color:var(--success)} .warn{color:var(--warning)} .danger{color:var(--danger)}
+
+/* Buttons */
+.btn{border:1.5px solid var(--line-strong);background:var(--s000);color:var(--ink);border-radius:var(--r-pill);padding:8px 16px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;min-height:38px}
+.btn.primary{background:var(--midnight);border-color:var(--midnight);color:#fff}
+.btn.ember{background:var(--ember);border-color:var(--ember);color:var(--on-ember,#1a1550)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.small{padding:4px 12px;min-height:30px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font-weight:600;font-size:14px}
+
+/* Badges and chips */
+.badge{display:inline-flex;gap:4px;align-items:center;font-size:13px;line-height:16px;font-weight:600;border-radius:var(--r-pill);padding:3px 10px;border:1.5px solid currentColor;white-space:nowrap}
+.badge .ic{width:14px;height:14px;vertical-align:0}
+.b-ok{color:var(--success)} .b-warn{color:var(--warning)} .b-danger{color:var(--danger)} .b-neutral{color:var(--muted)}
+.chip{display:inline-flex;gap:4px;align-items:center;font-size:13px;font-weight:600;border-radius:var(--r-pill);padding:3px 10px}
+.mentor{background:var(--sky);color:var(--on-tint)} .mentee{background:var(--lime);color:var(--on-tint)}
+.ai{background:var(--blush);color:var(--on-tint)}
+.aff{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--line-strong);border-radius:var(--r-pill);padding:4px 12px 4px 6px;font-size:13px;font-weight:600;background:var(--s000);color:var(--ink)}
+html[dir=rtl] .aff{padding:4px 6px 4px 12px}
+.crest{width:22px;height:22px;flex:none}
+.tick{color:var(--success)}
+
+/* AI reasons */
+.reasons{background:var(--blush);color:var(--on-tint);border-radius:var(--r-md);padding:10px 12px}
+.reasons ul{margin:6px 0 0;padding-inline-start:18px}
+.reasons li{margin:2px 0}
+.reasons.rules{background:var(--s200)}
+.aitag{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:600}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+html[lang=ar] th{text-transform:none;letter-spacing:0}
+tr.click{cursor:pointer} tr.click:hover{background:var(--s200)}
+
+/* Stat tiles */
+.tile{background:var(--s000);border:1px solid var(--line);border-radius:var(--r-md);padding:16px}
+.tile .num{margin:8px 0 4px}
+.bar{height:10px;background:var(--s200);border-radius:var(--r-pill);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--midnight)}
+.alert{border:1.5px solid var(--warning);background:#fff7e8;border-radius:var(--r-md);padding:16px;color:var(--ink)}
+.alert.danger{border-color:var(--danger);background:#fff1f0}
+.empty{text-align:center;padding:40px 16px;border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);background:var(--s000)}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps i{flex:1;height:6px;border-radius:var(--r-pill);background:var(--s200)}
+.steps i.on{background:var(--midnight)}
+.opt{border:1.5px solid var(--line-strong);border-radius:var(--r-md);padding:12px 14px;cursor:pointer;background:var(--s000);text-align:start;display:flex;gap:10px;align-items:center;width:100%}
+.opt.on{border-color:var(--midnight);box-shadow:inset 0 0 0 1px var(--midnight);background:var(--s200)}
+.avatar{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.paper{background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:32px;width:100%;max-width:720px;margin:0 auto;box-shadow:var(--float)}
+pre.csv{background:var(--s000);border:1px solid var(--line);border-radius:var(--r-sm);padding:16px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:18px;direction:ltr;text-align:left}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.switch{display:inline-flex;gap:10px;align-items:center;cursor:pointer}
+.switch input{width:40px;height:22px;accent-color:var(--midnight)}
+.email{border:1px solid var(--line);border-radius:var(--r-md);background:#fff;padding:20px}
+.email .subj{font-weight:600;margin-bottom:8px}
+
+/* Toast and modal */
+#toast{position:fixed;inset-inline-start:50%;bottom:24px;transform:translateX(-50%);background:var(--midnight);color:#fff;padding:10px 16px;border-radius:var(--r-pill);box-shadow:var(--float);font-size:14px;z-index:50;display:none;max-width:90vw}
+html[dir=rtl] #toast{transform:translateX(50%)}
+#modal{position:fixed;inset:0;background:rgba(26,21,80,.45);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+#modal .box{background:var(--s000);border-radius:var(--r-lg);padding:24px;max-width:640px;width:100%;max-height:88vh;overflow:auto;box-shadow:var(--float)}
+
+@media (max-width:760px){
+  .app{display:block}
+  nav#nav{flex-direction:row;overflow-x:auto;padding:8px;gap:4px;position:sticky;top:0;z-index:5}
+  nav#nav .who,nav#nav .grp{display:none}
+  nav#nav button{white-space:nowrap;font-size:13px;padding:6px 10px}
+  main{padding:16px}
+  .card{padding:16px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .band{padding:20px}
+  .h1{font-size:26px;line-height:30px}
+  #flowList{grid-template-columns:1fr}
+  .paper{padding:16px}
+}
+</style>
+</head>
+<body>
+<details id="flows" open>
+  <summary>Try these flows</summary>
+  <div id="flowList"></div>
+</details>
+<div id="instr" hidden><span id="instrText"></span><button type="button" onclick="hideInstr()">Hide</button></div>
+<header class="topbar">
+  <div class="logo">
+    <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M3 22V14a5 5 0 0110 0v8" fill="none" stroke="#1a1550" stroke-width="3" stroke-linecap="round"/><path d="M13 22V9a6 6 0 0112 0v13" fill="none" stroke="#1a1550" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="5" r="2.6" fill="#ff5122"/></svg>
+    <span>mentorshape</span><span class="chip ai" style="font-size:11px">Prototype · 02 org pilot</span>
+  </div>
+  <div class="tools">
+    <label for="roleSel">Viewing as</label>
+    <select id="roleSel" class="sel small" onchange="setRole(this.value)">
+      <option value="admin">Org admin · Nora</option>
+      <option value="mentee">Mentee · Omar</option>
+      <option value="mentor">Mentor · Hamad</option>
+    </select>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" id="lang-en" onclick="setLang('en')">EN</button>
+      <button type="button" id="lang-ar" onclick="setLang('ar')">AR</button>
+    </div>
+    <button type="button" class="btn small" onclick="resetAll()">Reset data</button>
+  </div>
+</header>
+<div class="app">
+  <nav id="nav" aria-label="Main"></nav>
+  <main id="main"></main>
+</div>
+<div id="toast" role="status"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC = {
+  check:'<path d="M5 12.5l4.2 4.2L19 7"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  alert:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
+  sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
+  swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  shield:'<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/>',
+  file:'<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 010 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>'
+};
+const ic = (n, cls) => `<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const badge = (kind, text) => {
+  const icn = {ok:'check', warn:'clock', danger:'alert', neutral:'clock'}[kind] || 'clock';
+  return `<span class="badge b-${kind}">${ic(icn)}${esc(text)}</span>`;
+};
+const crest = () => `<svg class="crest" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 3.5V12c0 5-4 8.5-9 10-5-1.5-9-5-9-10V5.5z" fill="#1a1550"/><path d="M7 15v-3a2.5 2.5 0 015 0v3M12 15v-5a3 3 0 016 0v5" fill="none" stroke="#9dc4ff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const initials = n => n.split(' ').filter(Boolean).map(w => w[0]).slice(0,2).join('');
+const avatar = (name, kind) => `<span class="avatar ${kind}">${esc(initials(name))}</span>`;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2600); }
+function openModal(html){ $('#modalBox').innerHTML = html; $('#modal').style.display = 'flex'; }
+function closeModal(){ $('#modal').style.display = 'none'; }
+function hideInstr(){ $('#instr').hidden = true; }
+
+/* ---------- copy (EN / AR) for member surfaces ---------- */
+const T = {
+  en:{
+    nav_claim:'Claim affiliation', nav_hub:'Dunes hub', nav_disc:'Discover', nav_intro:'My intros', nav_onelink:'My OneLink', nav_mclaim:'Claim affiliation',
+    grp_me:'Me', grp_find:'Find',
+    which_org:'Which university?', connected:'How are you connected?', student:'Student', alumni:'Alumni', staff:'Staff',
+    programme:'Programme', year:'Graduation year', next:'Next', back:'Back',
+    verify:'Verify it is you', uni_email:'University email', send_code:'Send code', code:'6-digit code', verify_btn:'Verify',
+    no_email:'I do not have a dunes.ac.ae email', evidence:'Send evidence to staff', ev_help:'A degree certificate, alumni card or transcript. Staff at Dunes review it.',
+    attach:'Attach a file', note:'Note for staff (optional)', submit_ev:'Send to staff',
+    verified_title:'You are verified', pending_title:'Sent to staff', pending_body:'Dunes staff will review your evidence. You will get an email either way.',
+    badge_pending:'Pending', class_of:'Class of', join_prog:'Join a programme',
+    hub_title:'Mentoring at Dunes University', hub_sub:'Verified students and alumni. Staff suggest pairs; nothing starts until both people accept.',
+    join:'Join', joined:'Joined', verify_first:'Verify your Dunes affiliation to join.',
+    no_intro:'No intro yet', no_intro_b:'Staff suggest pairs by Friday of week 1. You will get an email in your language.',
+    why_pair:'Why this pair', ai_wrote:'mentorshape AI', accept:'Accept', decline:'Decline',
+    ask:'The ask: one 30-minute call in the next three weeks. Nothing starts until you both accept.',
+    waiting_for:'You accepted. Waiting for', collab_started:'Collab started', collab_b:'You both accepted. Book your first session from the collab.',
+    you_declined:'You declined', declined_b:'The student goes back to the programme pool. Staff will suggest someone else. You will not be suggested to this student again.',
+    show_aff:'Show my Dunes affiliation on my OneLink', hidden_note:'Hidden from your OneLink and cards. Staff can still see that you are verified.',
+    only_you:'Only you see "Pending".', disc_title:'Discover mentors', alumni_of:'Alumni of Dunes University', dunes_alumni:'Dunes alumni', other_mentors:'Other mentors',
+    wrong_code:'That code is not right. Tries left:', code_expired:'This code has expired. Send a new one.', code_sent:'Code sent to',
+    use_uni:'Use your @dunes.ac.ae email, or send evidence to staff instead.', sim_expire:'Simulate: code expires', resend:'Send a new code'
+  },
+  ar:{
+    nav_claim:'إثبات الانتماء', nav_hub:'صفحة ديونز', nav_disc:'اكتشف', nav_intro:'تعارفاتي', nav_onelink:'صفحتي OneLink', nav_mclaim:'إثبات الانتماء',
+    grp_me:'أنا', grp_find:'ابحث',
+    which_org:'أي جامعة؟', connected:'ما علاقتك بالجامعة؟', student:'طالب', alumni:'خريج', staff:'موظف',
+    programme:'البرنامج', year:'سنة التخرج', next:'التالي', back:'رجوع',
+    verify:'أثبت هويتك', uni_email:'البريد الجامعي', send_code:'أرسل الرمز', code:'الرمز المكوّن من 6 أرقام', verify_btn:'تحقق',
+    no_email:'ليس لدي بريد dunes.ac.ae', evidence:'أرسل إثباتًا إلى الموظفين', ev_help:'شهادة التخرج أو بطاقة الخريجين أو كشف الدرجات. يراجعه موظفو ديونز.',
+    attach:'أرفق ملفًا', note:'ملاحظة للموظفين (اختياري)', submit_ev:'أرسل إلى الموظفين',
+    verified_title:'تم التحقق منك', pending_title:'أُرسل إلى الموظفين', pending_body:'سيراجع موظفو ديونز الإثبات. ستصلك رسالة في الحالتين.',
+    badge_pending:'قيد المراجعة', class_of:'دفعة', join_prog:'انضم إلى برنامج',
+    hub_title:'الإرشاد في جامعة ديونز', hub_sub:'طلاب وخريجون موثّقون. يقترح الموظفون الأزواج، ولا يبدأ شيء حتى يقبل الطرفان.',
+    join:'انضم', joined:'انضممت', verify_first:'أثبت انتماءك إلى ديونز لتنضم.',
+    no_intro:'لا يوجد تعارف بعد', no_intro_b:'يقترح الموظفون الأزواج بحلول يوم الجمعة من الأسبوع الأول. ستصلك رسالة بلغتك.',
+    why_pair:'لماذا هذا الاقتراح', ai_wrote:'mentorshape AI', accept:'قبول', decline:'رفض',
+    ask:'المطلوب: مكالمة واحدة مدتها 30 دقيقة خلال الأسابيع الثلاثة القادمة. لا يبدأ شيء حتى يقبل كلاكما.',
+    waiting_for:'قبلت. بانتظار', collab_started:'بدأ التعاون', collab_b:'قبل كلاكما. احجزا الجلسة الأولى من صفحة التعاون.',
+    you_declined:'رفضت', declined_b:'يعود الطالب إلى قائمة البرنامج، وسيقترح الموظفون شخصًا آخر. لن تُقترح على هذا الطالب مرة أخرى.',
+    show_aff:'أظهر انتمائي إلى ديونز على صفحتي', hidden_note:'مخفي من صفحتك والبطاقات. ما زال الموظفون يرون أنك موثّق.',
+    only_you:'أنت فقط ترى «قيد المراجعة».', disc_title:'اكتشف المرشدين', alumni_of:'خريجو جامعة ديونز', dunes_alumni:'خريجو ديونز', other_mentors:'مرشدون آخرون',
+    wrong_code:'الرمز غير صحيح. المحاولات المتبقية:', code_expired:'انتهت صلاحية الرمز. أرسل رمزًا جديدًا.', code_sent:'أُرسل الرمز إلى',
+    use_uni:'استخدم بريدك @dunes.ac.ae، أو أرسل إثباتًا إلى الموظفين.', sim_expire:'محاكاة: انتهاء صلاحية الرمز', resend:'أرسل رمزًا جديدًا'
+  }
+};
+const t = k => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
+
+/* ---------- mock data ---------- */
+const STU = {
+  om:{name:'Omar Al Mansoori', prog:'BBA', year:2027, goal:'Product management by graduation', lang:'en'},
+  ma:{name:'Mariam Al Suwaidi', prog:'BBA', year:2026, goal:'A first role in fintech', lang:'ar'},
+  ai:{name:'Aisha Rahman', prog:'BSc Computer Science', year:2027, goal:'A graduate role in AI and data', lang:'en'},
+  pn:{name:'Priya Nair', prog:'BBA', year:2026, goal:'Strategy consulting', lang:'en'},
+  lh:{name:'Layla Hassan', prog:'BBA', year:2027, goal:'People and HR', lang:'en'},
+  kh:{name:'Khalid Al Hammadi', prog:'BEng', year:2027, goal:'Energy engineering', lang:'ar'},
+  yk:{name:'Yousef Khalil', prog:'BBA', year:2028, goal:'Marketing', lang:'ar', minor:true}
+};
+const MEN = {
+  ha:{name:'Hamad Al Ketbi', role:'Product manager, Rasa Mobility', prog:'BBA', year:2015, lang:'ar'},
+  fa:{name:'Fatima Al Zaabi', role:'Payments lead, Gulf Pay', prog:'BBA', year:2012, lang:'ar'},
+  dm:{name:'Daniel Mathew', role:'Machine learning engineer', prog:'BSc Computer Science', year:2016, lang:'en'},
+  no:{name:'Noura Al Falasi', role:'Marketing lead', prog:'BBA', year:2018, lang:'ar'},
+  re:{name:'Reem Odeh', role:'Strategy consultant, Sahel Consulting', prog:'BBA', year:2014, lang:'en'},
+  as:{name:'Ahmed Saeed', role:'Senior engineer, Sahel Energy', prog:'BEng', year:2010, lang:'ar'}
+};
+const TPL = {
+  en:{goal_match:'Goal match', language_match:'Language match', capacity_available:'Capacity available', programme_match:'Programme'},
+  ar:{goal_match:'تطابق الأهداف', language_match:'تطابق اللغة', capacity_available:'سعة متاحة', programme_match:'البرنامج'}
+};
+const R = {
+  'om-ha':{score:.92, keys:['goal_match','language_match','capacity_available','programme_match'],
+    en:['Moved from analyst to product manager','Same BBA programme, class of 2015','Speaks Arabic and English'],
+    ar:['انتقل من محلل إلى مدير منتج','نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2015','يتحدث العربية والإنجليزية']},
+  'ma-no':{score:.61, keys:['language_match','capacity_available','programme_match'],
+    en:['Same BBA programme, class of 2018','Speaks Arabic and English'],
+    ar:['نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2018','تتحدث العربية والإنجليزية']},
+  'ma-fa':{score:.88, keys:['goal_match','language_match','capacity_available','programme_match'],
+    en:['Leads payments at Gulf Pay, matching the fintech goal','Same BBA programme, class of 2012','Speaks Arabic and English'],
+    ar:['تقود فريق المدفوعات في Gulf Pay، بما يوافق هدف التقنية المالية','نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2012','تتحدث العربية والإنجليزية']},
+  'ma-re':{score:.55, keys:['capacity_available','programme_match'],
+    en:['Same BBA programme, class of 2014','Has 2 places left this term'],
+    ar:['نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2014','لديها مكانان متاحان هذا الفصل']},
+  'ai-dm':{score:.86, keys:['goal_match','language_match','programme_match'],
+    en:['Machine learning engineer since 2019, matching the AI goal','Same computer science programme, class of 2016'],
+    ar:['مهندس تعلم آلي منذ 2019، بما يوافق هدف الذكاء الاصطناعي','نفس برنامج علوم الحاسوب، دفعة 2016']},
+  'pn-re':{score:.84, keys:['goal_match','language_match','capacity_available','programme_match'],
+    en:['Moved from audit into strategy consulting','Same BBA programme, class of 2014','Has 2 places left this term'],
+    ar:['انتقلت من التدقيق إلى الاستشارات الاستراتيجية','نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2014','لديها مكانان متاحان هذا الفصل']},
+  'lh-no':{score:.58, keys:['capacity_available','programme_match'],
+    en:['Leads a team of 6 and hires graduates every year','Same BBA programme, class of 2018'],
+    ar:['تقود فريقًا من 6 أشخاص وتوظف خريجين كل عام','نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2018']},
+  'kh-as':{score:.81, keys:['goal_match','language_match','capacity_available','programme_match'],
+    en:['Engineer at Sahel Energy for 15 years','Speaks Arabic and English'],
+    ar:['مهندس في Sahel Energy منذ 15 عامًا','يتحدث العربية والإنجليزية']},
+  'yk-re':{score:.57, keys:['capacity_available','programme_match'],
+    en:['Same BBA programme, class of 2014','Has 2 places left this term'],
+    ar:['نفس برنامج بكالوريوس إدارة الأعمال، دفعة 2014','لديها مكانان متاحان هذا الفصل']}
+};
+const CSV = `email,name,role,year,language
+omar.almansoori@dunes.ac.ae,Omar Al Mansoori,mentee,2027,en
+mariam.alsuwaidi@dunes.ac.ae,Mariam Al Suwaidi,mentee,2026,ar
+aisha.rahman@dunes.ac.ae,Aisha Rahman,mentee,2027,en
+yousef.khalil@dunes.ac.ae,Yousef Khalil,mentee,2028,ar
+priya.nair@dunes.ac.ae,Priya Nair,mentee,2026,en
+khalid.alhammadi@dunes,Khalid Al Hammadi,mentee,2027,ar
+layla.hasan@dunes.ac.ae,Layla Hassan,mentee,2027,en
+omar.almansoori@dunes.ac.ae,Omar Al Mansoori,mentee,2027,en
+fatima.alzaabi@gulfpay.ae,Fatima Al Zaabi,mentor,2012,ar
+daniel.mathew@outlook.com,Daniel Mathew,mentor,2016,en
+noura.alfalasi@dunes-alumni.ae,Noura Al Falasi,mentor,2018,ar
+reem.odeh@sahelconsult.ae,Reem Odeh,mentor,2014,en
+hamad.alketbi@rasamobility.ae,Hamad Al Ketbi,mentor,2015,ar`;
+const BOUNCE = {'layla.hasan@dunes.ac.ae':'Mailbox does not exist','noura.alfalasi@dunes-alumni.ae':'Domain has no mail server'};
+const DASH = {
+  normal:{
+    all:{inv:262,ver:214,pairs:58,met:44,sess:97,goals:41,hours:48.5,out:23},
+    bba26:{inv:74,ver:61,pairs:17,met:14,sess:29,goals:12,hours:14.5,out:8},
+    bba27:{inv:88,ver:71,pairs:22,met:17,sess:37,goals:15,hours:18,out:9},
+    cs27:{inv:46,ver:39,pairs:11,met:8,sess:18,goals:9,hours:9,out:4},
+    beng27:{inv:54,ver:43,pairs:8,met:5,sess:13,goals:5,hours:7,out:2}
+  },
+  low:{
+    all:{inv:262,ver:214,pairs:58,met:14,sess:16,goals:9,hours:8,out:0},
+    bba26:{inv:74,ver:61,pairs:17,met:4,sess:5,goals:3,hours:2.5,out:0},
+    bba27:{inv:88,ver:71,pairs:22,met:5,sess:6,goals:3,hours:3,out:0},
+    cs27:{inv:46,ver:39,pairs:11,met:3,sess:3,goals:2,hours:1.5,out:0},
+    beng27:{inv:54,ver:43,pairs:8,met:2,sess:2,goals:1,hours:1,out:0}
+  }
+};
+const COHORTS = [['all','All cohorts'],['bba26','BBA class of 2026'],['bba27','BBA class of 2027'],['cs27','BSc Computer Science 2027'],['beng27','BEng 2027']];
+const PROG = () => ({id:'p1', name:'Final year to first job', len:3, cap:2, elig:'Students: BBA, BSc Computer Science, BEng, classes of 2026 to 2028. Alumni: all verified.', app:false, students:7, alumni:6});
+const SUGG = () => [
+  {s:'om', m:'ha', st:'suggested', sel:false},
+  {s:'ma', m:'no', st:'suggested', sel:false},
+  {s:'ai', m:'dm', st:'suggested', sel:false},
+  {s:'pn', m:'re', st:'suggested', sel:false},
+  {s:'lh', m:'no', st:'suggested', sel:false},
+  {s:'kh', m:'as', st:'suggested', sel:false}
+];
+const QUEUE = () => [
+  {id:'q1', name:'Hamad Al Ketbi', kind:'Alumni', prog:'BBA', year:2015, file:'degree-certificate.pdf', note:'I no longer have a dunes.ac.ae email.', st:'pending', sel:false, lang:'ar'},
+  {id:'q2', name:'Fatima Al Zaabi', kind:'Alumni', prog:'BBA', year:2012, file:'alumni-card.jpg', note:'', st:'pending', sel:false, lang:'ar'},
+  {id:'q3', name:'Daniel Mathew', kind:'Alumni', prog:'BSc Computer Science', year:2016, file:'transcript-2016.pdf', note:'Student ID 2012-0418.', st:'pending', sel:false, lang:'en'},
+  {id:'q4', name:'Jake Turner', kind:'Alumni', prog:'BBA', year:2019, file:'', note:'I think I studied there for one semester.', st:'pending', sel:false, lang:'en'}
+];
+const ROSTER = () => [
+  {id:'r1', name:'Omar Al Mansoori', kind:'Student', cohort:'BBA 2027', aff:'Verified', pair:'Intro sent'},
+  {id:'r2', name:'Mariam Al Suwaidi', kind:'Student', cohort:'BBA 2026', aff:'Verified', pair:'Collab started'},
+  {id:'r3', name:'Yousef Khalil', kind:'Student', cohort:'BBA 2028', aff:'Verified', pair:'Waiting for guardian consent'},
+  {id:'r4', name:'Layla Hassan', kind:'Student', cohort:'BBA 2027', aff:'Invite bounced', pair:'Unpaired'},
+  {id:'r5', name:'Hamad Al Ketbi', kind:'Alumni', cohort:'BBA 2015', aff:'Verified', pair:'Intro sent'},
+  {id:'r6', name:'Jake Turner', kind:'Alumni', cohort:'BBA 2019', aff:'Rejected', pair:'Not eligible'}
+];
+function base(){
+  return {
+    role:'admin', lang:'en', screen:'dash', flow:null,
+    aiDown:false, lowMeet:false, week:5,
+    lead:null, leadF:{uni:'', fac:'', name:'', email:'', term:'Spring 2027', type:''}, leadErr:'',
+    org:{created:true, name:'Dunes University', type:'university', domains:[{d:'dunes.ac.ae', st:'verified', checks:2}], domErr:'', newDom:'',
+      method:'dns', staffEmail:'it.services@dunes.ac.ae', staffSent:false,
+      team:[{n:'Nora Haddad', e:'nora.haddad@dunes.ac.ae', r:'Owner'},{n:'Rania Khoury', e:'rania.khoury@dunes.ac.ae', r:'Admin'}],
+      newStaff:'', newRole:'Career office', dsa:'2026-11-24', dsaDraft:'2026-11-24', empty:false,
+      createF:{name:'Dunes University', type:'', dom:'dunes.ac.ae', crest:false}, createErr:''},
+    csvText:CSV, csvRows:null, invites:null, fix:{},
+    queue:QUEUE(), rejectId:null,
+    programmes:[PROG()], progF:{name:'Final year to first job', len:3, cap:2, app:false},
+    sugg:SUGG(), held:['yk'], swapIdx:null, introPreview:'om', introTab:'en', excluded:[],
+    pairs:[{s:'om',m:'ha',st:'intro_sent',ma:null,mo:null},{s:'ma',m:'fa',st:'started',ma:true,mo:true},{s:'ai',m:'dm',st:'started',ma:true,mo:true},{s:'pn',m:'re',st:'intro_sent',ma:true,mo:null},{s:'kh',m:'as',st:'intro_sent',ma:null,mo:null}],
+    pool:['lh'],
+    cohort:'all', reportTab:'pdf', runbook:false,
+    roster:ROSTER(), member:null,
+    claim:{
+      mentee:{step:4, kind:'student', prog:'BBA', year:'2027', email:'omar.almansoori@dunes.ac.ae', sent:false, code:'', tries:5, expired:false, err:'', st:'verified', noEmail:false, file:false, note:''},
+      mentor:{step:4, kind:'alumni', prog:'BBA', year:'2015', email:'', sent:false, code:'', tries:5, expired:false, err:'', st:'verified', noEmail:true, file:true, note:''}
+    },
+    joined:true, badgeShown:true, discAlumni:false, declineReason:''
+  };
+}
+let S = base();
+
+/* ---------- navigation ---------- */
+const NAV = {
+  admin:[
+    ['grp','Website'],['fu','For universities'],
+    ['grp','Set up'],['ws','Workspace'],['inv','Members and invites'],['queue','Verification queue'],
+    ['grp','Pair'],['prog','Programmes'],['match','Matching'],['pairs','Pairs'],
+    ['grp','Prove it'],['dash','Dashboard'],['members','Members'],['report','Term report']
+  ],
+  mentee:[['grp','grp_me'],['claim','nav_claim'],['grp','grp_find'],['hub','nav_hub'],['disc','nav_disc'],['intro','nav_intro']],
+  mentor:[['grp','grp_me'],['mclaim','nav_mclaim'],['onelink','nav_onelink'],['grp','grp_find'],['mintro','nav_intro']]
+};
+const WHO = {admin:['Nora Haddad','Careers office · Dunes University'], mentee:['Omar Al Mansoori','Student · BBA 2027'], mentor:['Hamad Al Ketbi','Alumnus · BBA 2015']};
+function renderNav(){
+  const items = NAV[S.role];
+  const lbl = k => S.role === 'admin' ? k : t(k);
+  let h = `<div class="who"><b>${esc(WHO[S.role][0])}</b>${esc(WHO[S.role][1])}</div>`;
+  for (const [id, label] of items){
+    if (id === 'grp'){ h += `<div class="grp">${esc(lbl(label))}</div>`; continue; }
+    const on = S.screen === id || (S.screen === 'blocked' && id === 'members') || (S.screen === 'member' && id === 'members');
+    h += `<button type="button" class="${on ? 'on' : ''}" data-nav="${id}" onclick="go('${id}')">${esc(lbl(label))}</button>`;
+  }
+  $('#nav').innerHTML = h;
+}
+function go(screen){ S.screen = screen; render(); window.scrollTo(0,0); }
+function setRole(r){ S.role = r; S.screen = {admin:'dash', mentee:'intro', mentor:'mintro'}[r]; render(); }
+function setLang(l){ S.lang = l; render(); }
+function resetAll(){ const lang = S.lang; S = base(); S.lang = lang; hideInstr(); render(); toast('Mock data reset'); }
+
+/* ---------- render ---------- */
+function render(){
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  $('#lang-en').className = S.lang === 'en' ? 'on' : '';
+  $('#lang-ar').className = S.lang === 'ar' ? 'on' : '';
+  $('#roleSel').value = S.role;
+  renderNav();
+  const fn = SCREENS[S.screen] || SCREENS.dash;
+  $('#main').innerHTML = fn();
+  document.querySelectorAll('.flowbtn').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === S.flow));
+}
+
+/* ---------- screens: admin ---------- */
+const SCREENS = {};
+
+SCREENS.fu = () => {
+  const f = S.leadF;
+  if (S.lead){
+    const free = /@(gmail|outlook|hotmail|yahoo|icloud)\./i.test(S.lead.email);
+    return `<div class="stack">
+      <div class="card stack" id="leadDone">
+        <div class="row">${badge('ok','Request received')}</div>
+        <div class="title">Thank you, ${esc(S.lead.name)}. We will reply within 2 working days.</div>
+        <p class="muted" style="margin:0">A confirmation went to <span class="ltr">${esc(S.lead.email)}</span> in English. The mentorshape team has the request.</p>
+        ${free ? `<div class="alert">${ic('alert','warn')} <b>Personal email noted.</b> We may ask you to confirm from your university address before we set up a workspace.</div>` : ''}
+        <div class="tbl-wrap"><table><tbody>
+          <tr><th>University</th><td>${esc(S.lead.uni)}</td></tr>
+          <tr><th>Faculty</th><td>${esc(S.lead.fac)}</td></tr>
+          <tr><th>Preferred term</th><td>${esc(S.lead.term)}</td></tr>
+          <tr><th>Type</th><td>${esc(S.lead.type)}</td></tr>
+        </tbody></table></div>
+        <p class="help" style="margin:0">Event logged: <span class="mono">pilot_requested</span>. Stored as a pilot lead (new store, F1).</p>
+      </div></div>`;
+  }
+  return `<div class="stack">
+    <section class="band stack">
+      <div class="eyebrow" style="color:#bdbbdd">For universities</div>
+      <div class="h1">One faculty. One term. A report your leadership can read.</div>
+      <p class="muted" style="margin:0;max-width:640px">Turn a CSV of names into verified students paired with your alumni in under two weeks. About 2 staff hours a week. Staff never see notes or recordings.</p>
+    </section>
+    <div class="grid3">
+      <div class="tile"><div class="eyebrow">Who</div><p style="margin:6px 0 0">One faculty or cohort: 100 to 300 students and 30 to 60 alumni.</p></div>
+      <div class="tile"><div class="eyebrow">Length</div><p style="margin:6px 0 0">One term, 8 to 12 weeks, starting at a term start.</p></div>
+      <div class="tile"><div class="eyebrow">Price</div><p style="margin:6px 0 0">Free pilot. A campus licence is offered in week 8.</p></div>
+    </div>
+    <form class="card" onsubmit="event.preventDefault();submitLead()">
+      <div class="title" style="margin-bottom:12px">Request a pilot</div>
+      <div class="grid2">
+        <label class="field"><span>University</span><input class="inp" id="lf-uni" value="${esc(f.uni)}" oninput="S.leadF.uni=this.value" placeholder="Dunes University"></label>
+        <label class="field"><span>Faculty or cohort</span><input class="inp" id="lf-fac" value="${esc(f.fac)}" oninput="S.leadF.fac=this.value" placeholder="Business School"></label>
+        <label class="field"><span>Your name</span><input class="inp" id="lf-name" value="${esc(f.name)}" oninput="S.leadF.name=this.value"></label>
+        <label class="field"><span>Work email</span><input class="inp" id="lf-email" type="email" value="${esc(f.email)}" oninput="S.leadF.email=this.value"></label>
+        <label class="field"><span>Preferred term</span><select class="sel" id="lf-term" onchange="S.leadF.term=this.value">${['Spring 2027','Fall 2027','Spring 2028'].map(o => `<option ${o===f.term?'selected':''}>${o}</option>`).join('')}</select></label>
+        <div class="field"><span>Type</span><div class="row">
+          ${['University','School'].map(o => `<label class="switch"><input type="radio" name="lf-type" value="${o}" ${f.type===o?'checked':''} onchange="S.leadF.type=this.value"> ${o}</label>`).join('')}
+        </div><span class="help">Schools have under-18 rules. Which comes first is still open.</span></div>
+      </div>
+      ${S.leadErr ? `<p class="err">${ic('alert')} ${esc(S.leadErr)}</p>` : ''}
+      <button class="btn ember" type="submit" id="leadSubmit">Request a pilot</button>
+    </form></div>`;
+};
+function submitLead(){
+  const f = S.leadF;
+  if (!f.uni || !f.fac || !f.name || !f.email || !f.type){ S.leadErr = 'Fill in every field, including the type.'; render(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)){ S.leadErr = 'Enter a valid work email.'; render(); return; }
+  S.leadErr = ''; S.lead = {...f}; render(); toast('Pilot request sent');
+}
+
+SCREENS.ws = () => {
+  const o = S.org;
+  if (!o.created){
+    const c = o.createF;
+    return `<div class="stack">
+      <div><div class="eyebrow">Set up</div><div class="h1">Create your workspace</div></div>
+      <form class="card" onsubmit="event.preventDefault();createWs()">
+        <label class="field"><span>Name</span><input class="inp" id="ws-name" value="${esc(c.name)}" oninput="S.org.createF.name=this.value"></label>
+        <div class="field"><span>Crest</span><div class="row">${c.crest ? `<span class="aff">${crest()} dunes-crest.svg</span>` : ''}<button type="button" class="btn small" onclick="S.org.createF.crest=true;render()">${ic('file')} ${c.crest ? 'Replace' : 'Upload crest'}</button></div></div>
+        <div class="field"><span>Type</span><div class="row">
+          ${[['university','University'],['school','School']].map(([v,l]) => `<label class="switch"><input type="radio" name="ws-type" value="${v}" ${c.type===v?'checked':''} onchange="S.org.createF.type=this.value"> ${l}</label>`).join('')}
+        </div><span class="help">Pick one. There is no default, because a school applies under-18 rules to everyone.</span></div>
+        <label class="field"><span>Email domain</span><input class="inp ltr" id="ws-dom" value="${esc(c.dom)}" oninput="S.org.createF.dom=this.value"><span class="help">You will prove you own it in the next step.</span></label>
+        ${o.createErr ? `<p class="err">${ic('alert')} ${esc(o.createErr)}</p>` : ''}
+        <button class="btn ember" type="submit" id="wsCreate">Create workspace</button>
+      </form></div>`;
+  }
+  const allOk = o.domains.every(d => d.st === 'verified');
+  const pend = o.domains.find(d => d.st !== 'verified');
+  return `<div class="stack">
+    <div class="row between"><div><div class="eyebrow">Workspace</div><div class="h1 row" style="gap:10px">${crest()} ${esc(o.name)}</div></div>
+      <span class="chip mentor">${o.type === 'school' ? 'School' : 'University'}</span></div>
+    <div class="card stack">
+      <div class="title">Email domains</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Domain</th><th>Status</th><th></th></tr></thead><tbody>
+        ${o.domains.map(d => `<tr><td class="ltr mono" style="font-size:14px">${esc(d.d)}</td><td id="dom-${esc(d.d)}">${d.st === 'verified' ? badge('ok','Verified') : badge('warn', d.st === 'notfound' ? 'Not found yet' : 'Pending')}</td><td class="help">${d.st === 'verified' ? 'Members with this domain can verify by code.' : 'Nobody is auto-verified until this is proven.'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${pend ? `<div class="card tight" style="background:var(--s100)">
+        <div class="row" style="margin-bottom:10px"><b>Prove you own <span class="ltr">${esc(pend.d)}</span></b></div>
+        <div class="seg" style="margin-bottom:12px"><button type="button" class="${o.method==='dns'?'on':''}" onclick="S.org.method='dns';render()">DNS record</button><button type="button" class="${o.method==='email'?'on':''}" onclick="S.org.method='email';render()">Staff email</button></div>
+        ${o.method === 'dns' ? `
+          <p class="help" style="margin:0 0 6px">Ask IT to add this TXT record, then check.</p>
+          <pre class="csv">_mentorshape.${esc(pend.d)}  TXT  "mentorshape-verify=7f3a9c21"</pre>
+          ${pend.st === 'notfound' ? `<p class="err">${ic('alert')} Not found yet. DNS can take up to 24 hours. Check again or use the staff email method.</p>` : ''}
+          <button type="button" class="btn primary" id="checkDns" onclick="checkDns()">Check DNS</button>` : `
+          <label class="field"><span>A staff address at ${esc(pend.d)}</span><input class="inp ltr" value="${esc(o.staffEmail)}" oninput="S.org.staffEmail=this.value"></label>
+          ${o.staffSent ? `<p class="help">${ic('mail')} Confirmation sent to <span class="ltr">${esc(o.staffEmail)}</span>.</p><button type="button" class="btn primary" id="simConfirm" onclick="confirmStaff()">Simulate: staff member confirms</button>` : `<button type="button" class="btn primary" id="sendStaff" onclick="sendStaff()">Send confirmation</button>`}`}
+      </div>` : ''}
+      <div class="row"><input class="inp ltr" style="max-width:260px" id="newDom" placeholder="alumni.dunes.ac.ae" value="${esc(o.newDom)}" oninput="S.org.newDom=this.value"><button type="button" class="btn small" id="addDom" onclick="addDomain()">Add domain</button></div>
+      ${o.domErr ? `<p class="err" id="domErr">${ic('alert')} ${esc(o.domErr)}</p>` : ''}
+    </div>
+    <div class="card stack">
+      <div class="title">Team and roles</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>
+        ${o.team.map(m => `<tr><td>${esc(m.n)}</td><td class="ltr">${esc(m.e)}</td><td>${esc(m.r)}${m.r === 'Faculty' ? '<div class="help">Sees only: Final year to first job</div>' : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="row"><input class="inp ltr" style="max-width:260px" placeholder="staff email" value="${esc(o.newStaff)}" oninput="S.org.newStaff=this.value" id="newStaff">
+        <select class="sel small" onchange="S.org.newRole=this.value" id="newRole">${['Admin','Career office','Faculty'].map(r => `<option ${r===o.newRole?'selected':''}>${r}</option>`).join('')}</select>
+        <button type="button" class="btn small" onclick="addStaff()">Invite staff</button></div>
+      <p class="help" style="margin:0">Owner, admin and career office have the same admin rights. Faculty see only their programme.</p>
+    </div>
+    ${allOk ? `<div class="row"><button type="button" class="btn ember" id="toInvites" onclick="go('inv')">Next: import members</button><button type="button" class="btn" onclick="go('dash')">Open dashboard</button></div>` : ''}
+  </div>`;
+};
+function createWs(){
+  const c = S.org.createF;
+  if (!c.name || !c.type){ S.org.createErr = 'Add a name and pick University or School.'; render(); return; }
+  S.org.created = true; S.org.name = c.name; S.org.type = c.type; S.org.domains = [{d:c.dom || 'dunes.ac.ae', st:'pending', checks:0}]; S.org.createErr = '';
+  render(); toast('Workspace created. You are the owner.');
+}
+function checkDns(){
+  const d = S.org.domains.find(x => x.st !== 'verified'); d.checks++;
+  d.st = d.checks >= 2 ? 'verified' : 'notfound';
+  render(); toast(d.st === 'verified' ? 'Domain verified' : 'Record not found yet');
+}
+function sendStaff(){ S.org.staffSent = true; render(); toast('Confirmation email sent'); }
+function confirmStaff(){ const d = S.org.domains.find(x => x.st !== 'verified'); d.st = 'verified'; S.org.staffSent = false; render(); toast('Domain verified by staff email'); }
+function addDomain(){
+  const v = (S.org.newDom || '').trim().toLowerCase();
+  if (!v){ S.org.domErr = 'Type a domain first.'; render(); return; }
+  if (['gmail.com','outlook.com','hotmail.com','yahoo.com','icloud.com'].includes(v)){ S.org.domErr = "Public email domains can't be verified. Use your university domain."; render(); return; }
+  S.org.domErr = ''; S.org.domains.push({d:v, st:'pending', checks:0}); S.org.newDom = ''; render();
+}
+function addStaff(){
+  const e = (S.org.newStaff || '').trim();
+  if (!e) return;
+  S.org.team.push({n:e.split('@')[0].replace(/\./g,' '), e, r:S.org.newRole}); S.org.newStaff = ''; render(); toast('Staff invite sent');
+}
+
+SCREENS.inv = () => {
+  const o = S.org;
+  if (!o.dsa){
+    return `<div class="stack"><div><div class="eyebrow">Members and invites</div><div class="h1">Before you import</div></div>
+      <div class="card stack">
+        <p style="margin:0">Dunes University is the data controller for the roster. mentorshape is the processor. Confirm the date your data-sharing agreement was signed.</p>
+        <label class="field" style="max-width:260px"><span>Agreement signed on</span><input class="inp" type="date" value="${esc(o.dsaDraft)}" oninput="S.org.dsaDraft=this.value"></label>
+        <div><button type="button" class="btn primary" id="dsaConfirm" onclick="S.org.dsa=S.org.dsaDraft;render()">Confirm and continue</button></div>
+      </div></div>`;
+  }
+  let h = `<div class="stack"><div class="row between"><div><div class="eyebrow">Members and invites</div><div class="h1">Invite your cohort</div></div>
+    <span class="help">Data-sharing agreement signed ${esc(o.dsa)}</span></div>`;
+  if (!S.invites){
+    h += `<div class="card stack">
+      <div class="title">1. Paste or upload your CSV</div>
+      <p class="help" style="margin:0">Columns: email, name, role (mentee or mentor), year, language (en or ar).</p>
+      <textarea class="inp" id="csvText" oninput="S.csvText=this.value">${esc(S.csvText)}</textarea>
+      <div class="row"><button type="button" class="btn primary" id="csvCheck" onclick="checkCsv()">Check file</button></div>
+    </div>`;
+    if (S.csvRows){
+      const good = S.csvRows.filter(r => r.ok).length;
+      h += `<div class="card stack"><div class="title">2. Check the rows</div>
+        <div class="row">${badge('ok', good + ' ready')} ${badge('danger', (S.csvRows.length - good) + ' need fixing')}</div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Email</th><th>Name</th><th>Role</th><th>Lang</th><th>Check</th></tr></thead><tbody>
+        ${S.csvRows.map((r,i) => `<tr><td class="mono">${i+2}</td><td class="ltr">${esc(r.email)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td class="mono">${esc(r.lang)}</td><td>${r.ok ? badge('ok','OK') : badge('danger', r.why)}</td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="help" style="margin:0">Rows that need fixing stay here. Good rows can go now.</p>
+        <div><button type="button" class="btn ember" id="sendInvites" onclick="sendInvites()">Send ${good} invites</button></div></div>`;
+    }
+  } else {
+    const st = s => S.invites.filter(i => i.st === s).length;
+    h += `<div class="grid3">
+      <div class="tile"><div class="eyebrow">Sent</div><div class="num">${st('sent')}</div></div>
+      <div class="tile"><div class="eyebrow">Bounced</div><div class="num" id="bouncedCount">${st('bounced')}</div></div>
+      <div class="tile"><div class="eyebrow">Claimed</div><div class="num">${st('claimed')}</div></div></div>
+    <div class="card stack"><div class="title">Invites</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Email</th><th>Name</th><th>Lang</th><th>Status</th><th></th></tr></thead><tbody>
+      ${S.invites.map((r,i) => `<tr><td class="ltr">${S.fix[i] !== undefined ? `<input class="inp ltr" id="fix-${i}" value="${esc(S.fix[i])}" oninput="S.fix[${i}]=this.value">` : esc(r.email)}</td><td>${esc(r.name)}</td><td class="mono">${esc(r.lang)}</td>
+        <td>${r.st === 'bounced' ? badge('danger','Bounced') + `<div class="help">${esc(r.why)}</div>` : r.st === 'claimed' ? badge('ok','Claimed') : badge('neutral','Sent')}</td>
+        <td>${r.st === 'bounced' ? (S.fix[i] !== undefined ? `<button type="button" class="btn small primary" id="resend-${i}" onclick="resendInvite(${i})">Resend</button>` : `<button type="button" class="btn small" id="correct-${i}" onclick="S.fix[${i}]=S.invites[${i}].email;render()">Correct email</button>`) : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="help" style="margin:0">One bounce never stops the batch. Bounce reasons come from the email provider.</p></div>`;
+  }
+  h += `<div class="card"><div class="row between"><div><div class="title">Invite link and QR</div><p class="help">For orientation and events. Anyone who joins this way still verifies.</p>
+      <div class="mono ltr">mentorshape.com/join/dunes-7k2q</div></div>${qr()}</div></div></div>`;
+  return h;
+};
+function checkCsv(){
+  const lines = S.csvText.trim().split('\n').slice(1);
+  const seen = new Set();
+  S.csvRows = lines.map(l => {
+    const [email, name, role, year, lang] = l.split(',').map(x => (x||'').trim());
+    let ok = true, why = '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ ok = false; why = 'Invalid email'; }
+    else if (seen.has(email)){ ok = false; why = 'Duplicate'; }
+    else if (!name){ ok = false; why = 'Missing name'; }
+    else if (!['mentee','mentor'].includes(role)){ ok = false; why = 'Unknown role'; }
+    seen.add(email);
+    return {email, name, role, year, lang, ok, why};
+  });
+  render();
+}
+function sendInvites(){
+  S.invites = S.csvRows.filter(r => r.ok).map(r => ({...r, st: BOUNCE[r.email] ? 'bounced' : 'sent', why: BOUNCE[r.email] || ''}));
+  render(); toast('Invites sent. 2 delivery reports came back as bounced.');
+}
+function resendInvite(i){
+  const v = (S.fix[i] || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) || v === S.invites[i].email){ toast('Change the email to a valid new address first'); return; }
+  S.invites[i].email = v; S.invites[i].st = 'sent'; S.invites[i].why = ''; delete S.fix[i]; render(); toast('Invite resent to ' + v);
+}
+function qr(){
+  let cells = ''; let seed = 7;
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++){
+    const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+    let on;
+    if (finder){ const fx = x > 13 ? x - 14 : x, fy = y > 13 ? y - 14 : y; on = fx === 0 || fx === 6 || fy === 0 || fy === 6 || (fx > 1 && fx < 5 && fy > 1 && fy < 5); }
+    else { seed = (seed * 9301 + 49297) % 233280; on = seed / 233280 > .52; }
+    if (on) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  }
+  return `<svg width="120" height="120" viewBox="-1 -1 23 23" role="img" aria-label="QR code for the invite link" style="background:#fff;border:1px solid var(--line);border-radius:8px"><g fill="#1a1550">${cells}</g></svg>`;
+}
+
+SCREENS.queue = () => {
+  const pend = S.queue.filter(q => q.st === 'pending');
+  const sel = S.queue.filter(q => q.sel && q.st === 'pending').length;
+  return `<div class="stack">
+    <div><div class="eyebrow">Verification queue</div><div class="h1">Members without a university email</div></div>
+    <div class="row"><button type="button" class="btn primary" id="bulkApprove" ${sel ? '' : 'disabled'} onclick="bulkApprove()">${ic('check')} Approve selected (${sel})</button>
+      <button type="button" class="btn small" id="selEvidence" onclick="S.queue.forEach(q=>{if(q.st==='pending'&&q.file)q.sel=true});render()">Select all with evidence</button></div>
+    ${pend.length === 0 ? `<div class="empty" id="queueEmpty"><div class="title">Queue is clear</div><p class="muted">New claims without a university email land here.</p></div>` : ''}
+    <div class="card"><div class="tbl-wrap"><table><thead><tr><th></th><th>Name</th><th>Claim</th><th>Evidence</th><th>Status</th><th></th></tr></thead><tbody>
+      ${S.queue.map(q => `<tr><td>${q.st === 'pending' ? `<input type="checkbox" id="sel-${q.id}" aria-label="Select ${esc(q.name)}" ${q.sel?'checked':''} onchange="selQ('${q.id}',this.checked)">` : ''}</td>
+        <td><b>${esc(q.name)}</b></td><td>${esc(q.kind)} · ${esc(q.prog)} ${q.year}</td>
+        <td>${q.file ? `<span class="aff">${ic('file')} ${esc(q.file)}</span>` : '<span class="subtle">No file</span>'}${q.note ? `<div class="help">"${esc(q.note)}"</div>` : ''}</td>
+        <td>${q.st === 'verified' ? badge('ok','Verified') : q.st === 'rejected' ? badge('danger','Rejected') + `<div class="help">Reason sent: ${esc(q.reason)}</div>` : badge('warn','Pending')}</td>
+        <td>${q.st === 'pending' ? `<button type="button" class="btn small" id="reject-${q.id}" onclick="openReject('${q.id}')">Reject</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div></div></div>`;
+};
+function selQ(id, v){ S.queue.find(q => q.id === id).sel = v; render(); }
+function bulkApprove(){
+  const n = S.queue.filter(q => q.sel && q.st === 'pending');
+  n.forEach(q => { q.st = 'verified'; q.sel = false; });
+  if (n.some(q => q.id === 'q1')) S.claim.mentor.st = 'verified';
+  render(); toast(n.length + ' verified. Badges are live.');
+}
+function openReject(id){
+  const q = S.queue.find(x => x.id === id);
+  openModal(`<div class="stack"><div class="title">Reject ${esc(q.name)}?</div>
+    <p class="muted" style="margin:0">A reason is required. It is emailed to ${esc(q.name)} in ${q.lang === 'ar' ? 'Arabic' : 'English'}, and they can claim again.</p>
+    <label class="field"><span>Reason</span><select class="sel" id="rejReason"><option value="">Choose a reason</option><option>We could not match your name to our alumni records. Please send your degree certificate.</option><option>The evidence is unreadable. Please upload a clearer file.</option><option>A single semester does not count as alumni for this programme.</option></select></label>
+    <p class="err" id="rejErr" style="display:none">${ic('alert')} Pick a reason first.</p>
+    <div class="row"><button type="button" class="btn primary" id="rejConfirm" onclick="doReject('${id}')">Reject and send reason</button><button type="button" class="btn" onclick="closeModal()">Cancel</button></div></div>`);
+}
+function doReject(id){
+  const r = $('#rejReason').value;
+  if (!r){ $('#rejErr').style.display = 'flex'; return; }
+  const q = S.queue.find(x => x.id === id); q.st = 'rejected'; q.reason = r; q.sel = false; closeModal(); render(); toast('Rejected. Reason emailed to ' + q.name);
+}
+
+SCREENS.prog = () => {
+  const f = S.progF;
+  let h = `<div class="stack"><div><div class="eyebrow">Programmes</div><div class="h1">Programmes</div></div>`;
+  if (!S.programmes.length){
+    h += `<div class="empty" id="progEmpty"><div class="title">No programmes yet</div><p class="muted">Create one to start pairing. Templates: "Final year to first job", "Students teaching alumni AI".</p></div>
+    <form class="card" onsubmit="event.preventDefault();createProg()">
+      <div class="title" style="margin-bottom:12px">New programme</div>
+      <label class="field"><span>Name</span><input class="inp" id="pf-name" value="${esc(f.name)}" oninput="S.progF.name=this.value"></label>
+      <div class="field"><span>Length</span><div class="seg">${[1,3,6].map(n => `<button type="button" class="${f.len===n?'on':''}" onclick="S.progF.len=${n};render()">${n} month${n>1?'s':''}</button>`).join('')}</div></div>
+      <label class="field" style="max-width:220px"><span>Students per mentor</span><input class="inp" type="number" min="1" value="${f.cap}" oninput="S.progF.cap=Number(this.value)"></label>
+      <div class="field"><span>Eligibility</span><span class="help">Students: BBA, BSc Computer Science, BEng, classes of 2026 to 2028. Alumni: all verified. Under-18 students join only after guardian consent.</span></div>
+      <label class="switch"><input type="checkbox" ${f.app?'checked':''} onchange="S.progF.app=this.checked"> Students apply with one question</label>
+      <div style="margin-top:12px"><button class="btn ember" type="submit" id="progCreate">Create programme</button></div>
+    </form>`;
+  } else {
+    h += S.programmes.map(p => `<div class="card stack"><div class="row between"><div class="title">${esc(p.name)}</div><span class="chip mentor">${p.len} months</span></div>
+      <p class="help" style="margin:0">${esc(p.elig)}</p>
+      <div class="row"><span class="chip mentee">${p.students} students joined</span><span class="chip mentor">${p.alumni} alumni joined</span><span class="badge b-neutral">${ic('users')} ${p.cap} students per mentor</span>${p.app ? '<span class="badge b-neutral">Application on</span>' : ''}</div>
+      <div><button type="button" class="btn ember" id="findPairs" onclick="go('match')">Find pairs</button></div></div>`).join('');
+  }
+  return h + '</div>';
+};
+function createProg(){
+  const f = S.progF;
+  S.programmes = [{id:'p1', name:f.name || 'Untitled programme', len:f.len, cap:f.cap || 2, elig:'Students: BBA, BSc Computer Science, BEng, classes of 2026 to 2028. Alumni: all verified.', app:f.app, students:7, alumni:6}];
+  S.sugg = SUGG(); render(); toast('Programme created. 7 students and 6 alumni have joined.');
+}
+
+function reasonBlock(key, lang, compact){
+  const r = R[key];
+  if (!r) return `<div class="reasons rules"><span class="aitag">Reasons by rules</span><ul><li>${TPL[lang].programme_match}</li></ul></div>`;
+  if (S.aiDown) return `<div class="reasons rules"><span class="aitag">${lang==='ar'?'أسباب بالقواعد':'Reasons by rules'}</span><div class="row" style="margin-top:6px">${r.keys.map(k => `<span class="chip" style="background:#fff">${TPL[lang][k]}</span>`).join('')}</div></div>`;
+  return `<div class="reasons"><span class="aitag">${ic('sparkle')} mentorshape AI</span><ul>${r[lang].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+
+SCREENS.match = () => {
+  if (!S.programmes.length) return `<div class="stack"><div class="h1">Matching</div><div class="empty"><div class="title">Create a programme first</div><p class="muted">Pairs are suggested inside a programme.</p><button type="button" class="btn primary" onclick="go('prog')">Go to programmes</button></div></div>`;
+  const sel = S.sugg.filter(s => s.sel && s.st === 'suggested').length;
+  const appr = S.sugg.filter(s => s.st === 'approved').length;
+  const lang = S.lang;
+  let h = `<div class="stack">
+    <div class="row between"><div><div class="eyebrow">Matching · ${esc(S.programmes[0].name)}</div><div class="h1">Suggested pairs</div></div>
+      <div class="row">${S.aiDown ? badge('warn','mentorshape AI unavailable') : `<span class="chip ai">${ic('sparkle')} Reasons by mentorshape AI · ranking by rules</span>`}</div></div>
+    ${S.aiDown ? `<div class="alert" id="aiDownNote">${ic('alert','warn')} <b>mentorshape AI is unavailable.</b> You see reasons by rules. Ranking, approval and intros work as normal.</div>` : ''}
+    <div class="row">
+      <button type="button" class="btn primary" id="approveSel" ${sel?'':'disabled'} onclick="approve('sel')">${ic('check')} Approve selected (${sel})</button>
+      <button type="button" class="btn" id="approveAll" onclick="approve('all')">Approve all</button>
+      <button type="button" class="btn ember" id="sendIntros" ${appr?'':'disabled'} onclick="openIntro()">${ic('mail')} Send intros (${appr})</button>
+    </div>
+    <div class="stack">`;
+  if (!S.sugg.length) h += `<div class="empty"><div class="title">Everyone in this programme is paired</div><p class="muted">Declined pairs come back here.</p></div>`;
+  S.sugg.forEach((s, i) => {
+    const st = STU[s.s], me = MEN[s.m], key = s.s + '-' + s.m, r = R[key];
+    h += `<div class="card tight" id="sg-${key}">
+      <div class="row between" style="margin-bottom:10px">
+        <div class="row">${s.st === 'suggested' ? `<input type="checkbox" id="chk-${key}" aria-label="Select pair" ${s.sel?'checked':''} onchange="S.sugg[${i}].sel=this.checked;render()">` : ''}
+          <span class="chip mentee">${esc(st.name)}</span><span class="subtle">${ic('chev','is-dir')}</span><span class="chip mentor">${esc(me.name)}</span>
+          <span class="mono subtle">score ${r ? r.score.toFixed(2) : '0.30'}</span></div>
+        <div class="row">${s.st === 'approved' ? badge('ok','Approved') : `<button type="button" class="btn small" id="swap-${key}" onclick="openSwap(${i})">${ic('swap')} Swap</button><button type="button" class="btn small primary" id="ap-${key}" onclick="approveOne(${i})">Approve</button>`}</div>
+      </div>
+      <div class="grid2"><div class="help">${esc(st.prog)} ${st.year} · goal: ${esc(st.goal)}<br>${esc(me.role)} · ${esc(me.prog)} ${me.year}</div>${reasonBlock(key, lang)}</div>
+    </div>`;
+  });
+  h += `</div>`;
+  if (S.held.length) h += `<div class="card stack" id="heldBox"><div class="row between"><div class="title">Waiting for guardian consent (${S.held.length})</div>${badge('warn','Held')}</div>
+    ${S.held.map(k => `<div class="row between"><div><b>${esc(STU[k].name)}</b> <span class="help">${esc(STU[k].prog)} ${STU[k].year} · under 18</span><div class="help">Held out of matching until a guardian approves. Recording and Reach stay off. The badge shows only to Dunes members.</div></div><button type="button" class="btn small" id="simConsent" onclick="consentOk('${k}')">Simulate: guardian approves</button></div>`).join('')}</div>`;
+  return h + '</div>';
+};
+function approveOne(i){ S.sugg[i].st = 'approved'; S.sugg[i].sel = false; render(); toast('Pair approved'); }
+function approve(mode){ S.sugg.forEach(s => { if (s.st === 'suggested' && (mode === 'all' || s.sel)){ s.st = 'approved'; s.sel = false; } }); render(); toast('Pairs approved'); }
+function consentOk(k){ S.held = S.held.filter(x => x !== k); S.sugg.push({s:k, m:'re', st:'suggested', sel:false}); render(); toast('Guardian consent approved. Yousef is back in the pool.'); }
+function openSwap(i){
+  const s = S.sugg[i];
+  const rows = Object.keys(MEN).filter(m => m !== s.m).map(m => {
+    const key = s.s + '-' + m, r = R[key];
+    const full = m === 'dm' && s.s !== 'ai';
+    const excluded = S.excluded.includes(key);
+    return {m, r, full, excluded, score: r ? r.score : .30};
+  }).sort((a,b) => b.score - a.score);
+  openModal(`<div class="stack"><div class="title">Swap the mentor for ${esc(STU[s.s].name)}</div>
+    <p class="help" style="margin:0">Ranked by rules. Pick anyone to pair by hand.</p>
+    ${rows.map(x => `<div class="card tight"><div class="row between"><div class="row"><span class="chip mentor">${esc(MEN[x.m].name)}</span><span class="mono subtle">score ${x.score.toFixed(2)}</span></div>
+      ${x.full ? badge('warn','At capacity') : x.excluded ? badge('danger','Declined before') : `<button type="button" class="btn small primary" id="pick-${x.m}" onclick="doSwap(${i},'${x.m}')">Pick</button>`}</div>
+      <div style="margin-top:8px">${x.r ? reasonBlock(s.s + '-' + x.m, S.lang) : '<div class="reasons rules"><span class="aitag">Reasons by rules</span><ul><li>Programme</li></ul></div>'}</div></div>`).join('')}
+    <div><button type="button" class="btn" onclick="closeModal()">Cancel</button></div></div>`);
+}
+function doSwap(i, m){ S.sugg[i].m = m; closeModal(); render(); toast('Swapped. Reasons written again for the new pair.'); }
+function openIntro(){
+  const ap = S.sugg.filter(s => s.st === 'approved');
+  const first = ap.find(s => s.s === 'om') || ap[0];
+  S.introPreview = first.s + '-' + first.m;
+  renderIntroModal();
+}
+function renderIntroModal(){
+  const [sk, mk] = S.introPreview.split('-');
+  const st = STU[sk], me = MEN[mk];
+  const tab = S.introTab;
+  const r = R[S.introPreview];
+  const list = l => S.aiDown || !r ? (r ? r.keys : ['programme_match']).map(k => TPL[l][k]) : r[l];
+  const toStudent = tab === 'en';
+  const lang = toStudent ? st.lang : me.lang;
+  const n = S.sugg.filter(s => s.st === 'approved').length;
+  const body = lang === 'ar'
+    ? `<div dir="rtl" lang="ar" class="email"><div class="subj">جامعة ديونز تقترح ${toStudent ? 'مرشدًا لك' : 'طالبًا ترشده'}: ${esc(toStudent ? me.name : st.name)}</div>
+       <p>مرحبًا ${esc((toStudent ? st : me).name.split(' ')[0])}، اقترح مكتب التوظيف ${toStudent ? 'أن يرشدك' : 'أن ترشد'} ${esc(toStudent ? me.name : st.name)} ضمن برنامج «من السنة الأخيرة إلى أول وظيفة».</p>
+       <div class="reasons"><span class="aitag">${S.aiDown || !r ? 'أسباب بالقواعد' : ic('sparkle') + ' mentorshape AI'}</span><ul>${list('ar').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+       <p>${T.ar.ask}</p><span class="btn ember">قبول أو رفض</span></div>`
+    : `<div dir="ltr" lang="en" class="email"><div class="subj">Dunes University suggests ${toStudent ? 'a mentor for you' : 'a student for you to mentor'}: ${esc(toStudent ? me.name : st.name)}</div>
+       <p>Hi ${esc((toStudent ? st : me).name.split(' ')[0])}, the Dunes careers office suggests ${toStudent ? esc(me.name) + ' as your mentor' : 'you mentor ' + esc(st.name)} in Final year to first job.</p>
+       <div class="reasons"><span class="aitag">${S.aiDown || !r ? 'Reasons by rules' : ic('sparkle') + ' mentorshape AI'}</span><ul>${list('en').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+       <p>${T.en.ask}</p><span class="btn ember">Accept or decline</span></div>`;
+  openModal(`<div class="stack"><div class="title">Send ${n} intros</div>
+    <p class="help" style="margin:0">Each person gets the email in their own language. Preview:</p>
+    <div class="seg"><button type="button" id="tab-en" class="${tab==='en'?'on':''}" onclick="S.introTab='en';renderIntroModal()">To ${esc(st.name.split(' ')[0])} (${st.lang === 'ar' ? 'العربية' : 'English'})</button><button type="button" id="tab-ar" class="${tab==='ar'?'on':''}" onclick="S.introTab='ar';renderIntroModal()">To ${esc(me.name.split(' ')[0])} (${me.lang === 'ar' ? 'العربية' : 'English'})</button></div>
+    ${body}
+    <div class="row"><button type="button" class="btn primary" id="confirmSend" onclick="sendIntros()">Send ${n} intros</button><button type="button" class="btn" onclick="closeModal()">Cancel</button></div></div>`);
+}
+function sendIntros(){
+  const ap = S.sugg.filter(s => s.st === 'approved');
+  ap.forEach(s => { S.pairs = S.pairs.filter(p => p.s !== s.s); S.pairs.unshift({s:s.s, m:s.m, st:'intro_sent', ma:null, mo:null}); });
+  S.sugg = S.sugg.filter(s => s.st !== 'approved');
+  S.pool = S.pool.filter(k => !ap.some(a => a.s === k));
+  closeModal(); S.screen = 'pairs'; render(); toast(ap.length + ' intros sent in English and Arabic');
+}
+
+function pairStatus(p){
+  if (p.st === 'declined') return badge('danger','Declined · back in pool');
+  if (p.st === 'started' || (p.ma && p.mo)) return badge('ok','Collab started');
+  if (p.ma || p.mo) return badge('warn', (p.ma ? 'Student' : 'Mentor') + ' accepted · waiting');
+  return badge('neutral','Intro sent');
+}
+SCREENS.pairs = () => `<div class="stack">
+  <div><div class="eyebrow">Pairs · ${esc(S.programmes[0] ? S.programmes[0].name : '')}</div><div class="h1">Pairs</div></div>
+  <div class="card"><div class="tbl-wrap"><table id="pairsTable"><thead><tr><th>Student</th><th>Mentor</th><th>Status</th></tr></thead><tbody>
+    ${S.pairs.map(p => `<tr id="pair-${p.s}-${p.m}"><td><span class="chip mentee">${esc(STU[p.s].name)}</span></td><td><span class="chip mentor">${esc(MEN[p.m].name)}</span></td><td>${pairStatus(p)}${p.st === 'declined' ? `<div class="help">${esc(MEN[p.m].name)} will not be suggested to ${esc(STU[p.s].name)} again.${p.reason ? ' Reason given: ' + esc(p.reason) : ''}</div>` : ''}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="help" style="margin:0">Nothing starts until both accept. You see pairing status only, not sessions or notes.</p></div>
+  <div class="card stack" id="poolBox"><div class="title">In the pool (${S.pool.length})</div>
+    ${S.pool.length ? S.pool.map(k => `<div class="row"><span class="chip mentee">${esc(STU[k].name)}</span><span class="help">${esc(STU[k].prog)} ${STU[k].year} · waiting for a new suggestion</span></div>`).join('') : '<p class="muted" style="margin:0">Nobody is waiting.</p>'}
+    <div><button type="button" class="btn" onclick="S.sugg=S.sugg.concat(S.pool.filter(k=>!S.sugg.some(s=>s.s===k)).map(k=>({s:k,m:k==='om'?'fa':'no',st:'suggested',sel:false})));go('match')">Suggest pairs for the pool</button></div></div>
+</div>`;
+
+SCREENS.dash = () => {
+  if (S.org.empty) return `<div class="stack"><div><div class="eyebrow">Dashboard</div><div class="h1">${esc(S.org.name)}</div></div>
+    <div class="empty" id="dashEmpty"><div class="title">No members yet</div><p class="muted">Import your roster to start. Counts appear here as people verify and pair.</p><button type="button" class="btn ember" onclick="go('inv')">Import members</button></div></div>`;
+  const d = DASH[S.lowMeet ? 'low' : 'normal'][S.cohort];
+  const pct = Math.round(d.met / d.pairs * 100);
+  const low = pct < 30 && S.week <= 3;
+  return `<div class="stack">
+    <div class="row between"><div><div class="eyebrow">Dashboard · Week ${S.week} of 10</div><div class="h1">Final year to first job</div></div>
+      <label class="row"><span class="help">Cohort</span><select class="sel small" id="cohortSel" onchange="S.cohort=this.value;render()">${COHORTS.map(([v,l]) => `<option value="${v}" ${v===S.cohort?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    ${low ? `<div class="alert danger" id="week3Warn"><div class="row">${ic('alert','danger')} <b>Only ${pct}% of pairs have met by week 3.</b> The pilot stop rule is under 30%.</div>
+      <p style="margin:8px 0">Stop adding features and work with the people this week.</p>
+      ${S.runbook ? `<ul id="runbookList" style="margin:0;padding-inline-start:20px"><li>Run drop-in setup sessions on two days this week.</li><li>Ask the alumni office to follow up with mentors who have not booked.</li><li>Send a reminder to all pairs from the careers office, not from mentorshape.</li><li>Review again on Friday with mentorshape in the 15-minute check-in.</li></ul>` : `<button type="button" class="btn small" id="runbookBtn" onclick="S.runbook=true;render()">See runbook actions</button>`}
+      <p class="help" style="margin:8px 0 0">Which pairs have not met is not shown. That is an open product question.</p></div>` : ''}
+    <div class="grid3" id="tiles">
+      <div class="tile"><div class="eyebrow">Verified members</div><div class="num" id="t-ver">${d.ver}</div><div class="help">of ${d.inv} invited</div><div class="bar"><i style="width:${Math.round(d.ver/d.inv*100)}%"></i></div></div>
+      <div class="tile"><div class="eyebrow">Active pairs</div><div class="num" id="t-pairs">${d.pairs}</div><div class="help">${d.met} have met at least once (${pct}%)</div><div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="tile"><div class="eyebrow">Sessions held</div><div class="num">${d.sess}</div><div class="help">${(d.sess/d.pairs).toFixed(1)} per pair</div></div>
+      <div class="tile"><div class="eyebrow">Goals progressing</div><div class="num">${d.goals}</div><div class="help">Counted, never read</div></div>
+      <div class="tile"><div class="eyebrow">Alumni hours</div><div class="num">${d.hours}</div><div class="help">From completed session lengths</div></div>
+      <div class="tile"><div class="eyebrow">Outcomes reported</div><div class="num">${d.out}</div><div class="help">Members chose to share these</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card tight"><div class="title" style="margin-bottom:8px">${ic('eye')} What you can see</div>
+        <ul style="margin:0;padding-inline-start:20px"><li>Each member's affiliation and pairing status</li><li>Counts: members, pairs, sessions, goals, alumni hours</li><li>Outcomes members chose to report</li><li>Safety reports about your members</li></ul></div>
+      <div class="card tight"><div class="title" style="margin-bottom:8px">${ic('lock')} What you cannot see</div>
+        <ul style="margin:0;padding-inline-start:20px"><li>Notes, AI notes, transcripts, recordings</li><li>Messages and session briefs</li><li>Two-way feedback, including averages</li><li>Goal or step text, or which sessions a pair held</li></ul></div>
+    </div>
+    <div class="row"><button type="button" class="btn ember" id="toReport" onclick="go('report')">Term report</button><button type="button" class="btn" onclick="go('members')">Members</button></div>
+  </div>`;
+};
+
+SCREENS.members = () => `<div class="stack">
+  <div><div class="eyebrow">Members</div><div class="h1">Roster</div></div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Kind</th><th>Cohort</th><th>Affiliation</th><th>Pairing</th></tr></thead><tbody>
+    ${S.roster.map(r => `<tr class="click" id="row-${r.id}" onclick="S.member='${r.id}';go('member')" tabindex="0"><td><b>${esc(r.name)}</b></td><td>${esc(r.kind)}</td><td>${esc(r.cohort)}</td>
+      <td>${r.aff === 'Verified' ? badge('ok','Verified') : r.aff === 'Rejected' || r.aff === 'Invite bounced' ? badge('danger', r.aff) : badge('warn', r.aff)}</td><td>${esc(r.pair)}</td></tr>`).join('')}
+  </tbody></table></div></div></div>`;
+
+SCREENS.member = () => {
+  const r = S.roster.find(x => x.id === S.member) || S.roster[0];
+  return `<div class="stack">
+    <button type="button" class="link" onclick="go('members')">${ic('chev','is-dir')} Back to roster</button>
+    <div class="card stack"><div class="row between"><div class="title">${esc(r.name)}</div>${r.aff === 'Verified' ? badge('ok','Verified') : badge('warn', r.aff)}</div>
+      <div class="tbl-wrap"><table><tbody><tr><th>Kind</th><td>${esc(r.kind)}</td></tr><tr><th>Cohort</th><td>${esc(r.cohort)}</td></tr><tr><th>Pairing status</th><td>${esc(r.pair)}</td></tr></tbody></table></div>
+      <div class="row"><button type="button" class="btn" id="openNotes" onclick="go('blocked')">${ic('lock')} Open session notes</button><button type="button" class="btn" onclick="go('blocked')">${ic('lock')} Open messages</button></div>
+    </div></div>`;
+};
+SCREENS.blocked = () => `<div class="stack"><div class="card stack" id="blockedCard" style="text-align:center;align-items:center;padding:48px 24px">
+  <span class="avatar" style="background:var(--s200);width:56px;height:56px">${ic('lock')}</span>
+  <div class="title">Notes are private to the people in the session</div>
+  <p class="muted" style="max-width:520px;margin:0">Dunes University sees counts and pairing status only. Notes, AI notes, recordings, messages and feedback stay with the member unless they share them.</p>
+  <p class="mono subtle" style="margin:0">403 · privacy_block_shown</p>
+  <div class="row"><button type="button" class="btn primary" onclick="go('dash')">See counts on the dashboard</button><button type="button" class="btn" onclick="go('members')">Back to roster</button></div>
+</div></div>`;
+
+SCREENS.report = () => {
+  const src = DASH[S.lowMeet ? 'low' : 'normal'];
+  const d = src.all;
+  const csv = ['cohort,invited,verified,pairs_accepted,pairs_met,sessions_held,goals_progressing,alumni_hours,outcomes_reported']
+    .concat(COHORTS.slice(1).map(([k,l]) => { const c = src[k]; return [l,c.inv,c.ver,c.pairs,c.met,c.sess,c.goals,c.hours,c.out].join(','); }))
+    .concat([['All cohorts',d.inv,d.ver,d.pairs,d.met,d.sess,d.goals,d.hours,d.out].join(',')]).join('\n');
+  return `<div class="stack">
+    <div class="row between"><div><div class="eyebrow">Term report</div><div class="h1">Term 1, 2026 to 2027</div></div>
+      <div class="seg"><button type="button" id="tabPdf" class="${S.reportTab==='pdf'?'on':''}" onclick="S.reportTab='pdf';render()">PDF</button><button type="button" id="tabCsv" class="${S.reportTab==='csv'?'on':''}" onclick="S.reportTab='csv';render()">CSV</button></div></div>
+    ${S.reportTab === 'pdf' ? `<div class="paper stack" id="pdfPreview" dir="ltr" lang="en">
+      <div class="row between"><div class="row">${crest()}<b>Dunes University · Business School</b></div><span class="mono">6 OCT – 12 DEC 2026</span></div>
+      <div class="title">Mentoring pilot: Final year to first job</div>
+      <div class="grid3">
+        <div><div class="eyebrow">Verified</div><div class="num">${d.ver}</div><div class="help">of ${d.inv} invited (${Math.round(d.ver/d.inv*100)}%)</div></div>
+        <div><div class="eyebrow">Pairs</div><div class="num">${d.pairs}</div><div class="help">${d.met} met at least once</div></div>
+        <div><div class="eyebrow">Sessions</div><div class="num">${d.sess}</div><div class="help">${(d.sess/d.pairs).toFixed(1)} per pair</div></div>
+        <div><div class="eyebrow">Goals progressing</div><div class="num">${d.goals}</div></div>
+        <div><div class="eyebrow">Alumni hours</div><div class="num">${d.hours}</div></div>
+        <div><div class="eyebrow">Outcomes reported</div><div class="num">${d.out}</div><div class="help">shared by members</div></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Cohort</th><th>Verified</th><th>Pairs</th><th>Sessions</th><th>Alumni hours</th></tr></thead><tbody>
+        ${COHORTS.slice(1).map(([k,l]) => `<tr><td>${l}</td><td>${src[k].ver}</td><td>${src[k].pairs}</td><td>${src[k].sess}</td><td>${src[k].hours}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="help" style="margin:0">Counts only. No names, notes, recordings, messages or ratings. Generated by mentorshape on 12 Dec 2026.</p>
+    </div>` : `<pre class="csv" id="csvPreview">${esc(csv)}</pre>`}
+    <div class="row"><button type="button" class="btn ember" id="dlReport" onclick="toast('${S.reportTab === 'pdf' ? 'PDF' : 'CSV'} downloaded (prototype). Event: term_report_generated')">Download ${S.reportTab === 'pdf' ? 'PDF' : 'CSV'}</button></div>
+  </div>`;
+};
+
+/* ---------- screens: member ---------- */
+function claimScreen(who){
+  const c = S.claim[who];
+  const isMentor = who === 'mentor';
+  const name = isMentor ? 'Hamad Al Ketbi' : 'Omar Al Mansoori';
+  const stepBar = `<div class="steps">${[1,2,3].map(n => `<i class="${c.step >= n ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (c.st === 'verified'){
+    return `<div class="stack"><div class="card stack" id="claimDone">
+      <div class="row">${badge('ok', t('verified_title'))}</div>
+      <div class="title">${esc(name)}</div>
+      <div>${affBadge(who, true)}</div>
+      ${isMentor ? `<button type="button" class="btn ember" onclick="go('onelink')">${t('nav_onelink')}</button>` : `<button type="button" class="btn ember" id="toHub" onclick="go('hub')">${t('join_prog')}</button>`}
+    </div></div>`;
+  }
+  if (c.st === 'pending'){
+    return `<div class="stack"><div class="card stack" id="claimPending">
+      <div class="row">${badge('warn', t('pending_title'))}</div>
+      <div class="title">${esc(name)}</div>
+      <p class="muted" style="margin:0">${t('pending_body')}</p>
+      <div>${affBadge(who, true)}</div><p class="help" style="margin:0">${t('only_you')}</p></div></div>`;
+  }
+  let h = `<div class="stack"><div><div class="eyebrow">${esc(name)}</div><div class="h1">${t('nav_claim')}</div></div><div class="card">${stepBar}`;
+  if (c.step === 1){
+    h += `<div class="title" style="margin-bottom:12px">${t('which_org')}</div>
+      <input class="inp" value="Dunes" aria-label="Search" style="margin-bottom:10px">
+      <button type="button" class="opt" id="pickOrg" onclick="S.claim.${who}.step=2;render()">${crest()} <span><b>Dunes University</b><br><span class="help ltr">dunes.ac.ae</span></span></button>`;
+  } else if (c.step === 2){
+    h += `<div class="title" style="margin-bottom:12px">${t('connected')}</div>
+      <div class="grid3" style="margin-bottom:12px">${['student','alumni','staff'].map(k => `<button type="button" class="opt ${c.kind===k?'on':''}" id="kind-${k}" onclick="S.claim.${who}.kind='${k}';render()">${t(k)}</button>`).join('')}</div>
+      <div class="grid2"><label class="field"><span>${t('programme')}</span><select class="sel" onchange="S.claim.${who}.prog=this.value">${['BBA','BSc Computer Science','BEng'].map(p => `<option ${p===c.prog?'selected':''}>${p}</option>`).join('')}</select></label>
+      <label class="field"><span>${t('year')}</span><select class="sel" onchange="S.claim.${who}.year=this.value">${['2010','2012','2015','2018','2026','2027','2028'].map(y => `<option ${y===c.year?'selected':''}>${y}</option>`).join('')}</select></label></div>
+      <div class="row"><button type="button" class="btn" onclick="S.claim.${who}.step=1;render()">${t('back')}</button><button type="button" class="btn primary" id="kindNext" onclick="S.claim.${who}.step=3;render()">${t('next')}</button></div>`;
+  } else if (c.step === 3){
+    h += `<div class="title" style="margin-bottom:12px">${t('verify')}</div>
+      <label class="switch" style="margin-bottom:12px"><input type="checkbox" id="noEmail" ${c.noEmail?'checked':''} onchange="S.claim.${who}.noEmail=this.checked;S.claim.${who}.err='';render()"> ${t('no_email')}</label>`;
+    if (c.noEmail){
+      h += `<div class="stack"><b>${t('evidence')}</b><p class="help" style="margin:0">${t('ev_help')}</p>
+        <div class="row">${c.file ? `<span class="aff">${ic('file')} degree-certificate.pdf</span>` : ''}<button type="button" class="btn small" id="attach" onclick="S.claim.${who}.file=true;render()">${ic('file')} ${t('attach')}</button></div>
+        <label class="field"><span>${t('note')}</span><input class="inp" value="${esc(c.note)}" oninput="S.claim.${who}.note=this.value"></label>
+        <div><button type="button" class="btn ember" id="submitEv" ${c.file || c.note ? '' : 'disabled'} onclick="S.claim.${who}.st='pending';render();toast('${isMentor ? 'Sent to Dunes staff' : 'Sent to Dunes staff'}')">${t('submit_ev')}</button></div></div>`;
+    } else {
+      h += `<label class="field"><span>${t('uni_email')}</span><input class="inp ltr" id="uniEmail" value="${esc(c.email)}" oninput="S.claim.${who}.email=this.value" placeholder="name@dunes.ac.ae"></label>`;
+      if (!c.sent){
+        h += `<button type="button" class="btn primary" id="sendCode" onclick="sendCode('${who}')">${t('send_code')}</button>`;
+      } else {
+        h += `<p class="help">${ic('mail')} ${t('code_sent')} <span class="ltr">${esc(c.email)}</span></p>
+          <label class="field" style="max-width:240px"><span>${t('code')}</span><input class="inp mono ltr" id="codeInp" inputmode="numeric" value="${esc(c.code)}" oninput="S.claim.${who}.code=this.value" style="font-size:18px;letter-spacing:.3em"></label>
+          <div class="row"><button type="button" class="btn ember" id="verifyCode" onclick="verifyCode('${who}')">${t('verify_btn')}</button>
+          ${c.expired ? `<button type="button" class="btn" id="resendCode" onclick="S.claim.${who}.expired=false;S.claim.${who}.tries=5;S.claim.${who}.err='';S.claim.${who}.code='';render();toast('New code sent')">${t('resend')}</button>` : `<button type="button" class="link" id="simExpire" onclick="S.claim.${who}.expired=true;S.claim.${who}.err='';render()">${t('sim_expire')}</button>`}</div>`;
+      }
+    }
+    if (c.err) h += `<p class="err" id="claimErr">${ic('alert')} ${esc(c.err)}</p>`;
+    if (c.expired && !c.noEmail) h += `<p class="err" id="expiredMsg">${ic('alert')} ${t('code_expired')}</p>`;
+  }
+  return h + '</div></div>';
+}
+function sendCode(who){
+  const c = S.claim[who];
+  if (!/@dunes\.ac\.ae$/i.test((c.email||'').trim())){ c.err = t('use_uni'); render(); return; }
+  c.err = ''; c.sent = true; render(); toast('Code sent (prototype code: 482913)');
+}
+function verifyCode(who){
+  const c = S.claim[who];
+  if (c.expired){ c.err = t('code_expired'); render(); return; }
+  if (c.code.trim() !== '482913'){
+    c.tries--; c.err = c.tries > 0 ? t('wrong_code') + ' ' + c.tries : t('code_expired');
+    if (c.tries <= 0) c.expired = true;
+    render(); return;
+  }
+  c.err = ''; c.st = 'verified'; c.step = 4; render(); toast('Verified');
+}
+function affBadge(who, forSelf){
+  const c = S.claim[who];
+  const kind = who === 'mentor' ? t('alumni') : t('student');
+  const yr = who === 'mentor' ? c.year : t('class_of') + ' ' + c.year;
+  if (c.st === 'pending') return `<span class="aff" id="affBadge">${crest()} Dunes University · ${kind} · ${esc(yr)} <span class="badge b-warn">${ic('clock')}${t('badge_pending')}</span></span>`;
+  if (c.st !== 'verified') return '';
+  return `<span class="aff" id="affBadge">${crest()} Dunes University · ${kind} · ${esc(yr)} <span class="tick">${ic('check')}</span></span>`;
+}
+SCREENS.claim = () => claimScreen('mentee');
+SCREENS.mclaim = () => claimScreen('mentor');
+
+SCREENS.onelink = () => {
+  const c = S.claim.mentor;
+  return `<div class="stack" style="max-width:560px;margin:0 auto">
+    <div class="band stack" style="padding:24px">
+      <div class="row">${avatar('Hamad Al Ketbi','mentor')}<div><div class="title" style="color:#fff">Hamad Al Ketbi</div><div class="muted">Product manager · Rasa Mobility</div></div></div>
+      <div class="mono ltr" style="color:#bdbbdd">mentorshape.com/hamad</div>
+      <div id="olBadge">${S.badgeShown || c.st === 'pending' ? affBadge('mentor') : ''}</div>
+    </div>
+    <div class="card tight stack">
+      <label class="switch"><input type="checkbox" id="badgeToggle" ${S.badgeShown?'checked':''} ${c.st === 'verified' ? '' : 'disabled'} onchange="S.badgeShown=this.checked;render();toast(this.checked?'Badge shown':'Badge hidden')"> ${t('show_aff')}</label>
+      ${!S.badgeShown && c.st === 'verified' ? `<p class="help" id="hiddenNote" style="margin:0">${t('hidden_note')}</p>` : ''}
+      ${c.st === 'pending' ? `<p class="help" style="margin:0">${t('only_you')}</p>` : ''}
+    </div>
+    <div class="card tight"><div class="eyebrow">${S.lang === 'ar' ? 'العروض' : 'Offers'}</div><div class="row between" style="margin-top:8px"><b>${S.lang === 'ar' ? 'مكالمة تعارف مدتها 30 دقيقة' : '30 minute intro call'}</b><span class="mono">${S.lang === 'ar' ? 'مجاني' : 'FREE'}</span></div></div>
+  </div>`;
+};
+
+SCREENS.hub = () => {
+  const ver = S.claim.mentee.st === 'verified';
+  return `<div class="stack">
+    <section class="band stack"><div class="row">${crest()}<span class="eyebrow" style="color:#bdbbdd">mentorshape.com/org/dunes</span></div>
+      <div class="h1">${t('hub_title')}</div><p class="muted" style="margin:0">${t('hub_sub')}</p></section>
+    <div class="card stack"><div class="row between"><div class="title">${S.lang === 'ar' ? 'من السنة الأخيرة إلى أول وظيفة' : 'Final year to first job'}</div><span class="chip mentor">${S.lang === 'ar' ? '3 أشهر' : '3 months'}</span></div>
+      <p class="help" style="margin:0">${S.lang === 'ar' ? 'لطلاب البكالوريوس دفعات 2026 إلى 2028، مع خريجي ديونز.' : 'For students in the classes of 2026 to 2028, with Dunes alumni.'}</p>
+      ${!ver ? `<p class="help" style="margin:0">${t('verify_first')}</p><div><button type="button" class="btn" onclick="go('claim')">${t('nav_claim')}</button></div>` :
+        S.joined ? `<div class="row">${badge('ok', t('joined'))}<button type="button" class="link" id="toIntros" onclick="go('intro')">${t('nav_intro')}</button></div>` :
+        `<div><button type="button" class="btn ember" id="joinProg" onclick="S.joined=true;render();toast('${S.lang==='ar'?'انضممت':'Joined'}')">${t('join')}</button></div>`}
+    </div>
+    <p class="help">${S.lang === 'ar' ? 'لا تُعرض أسماء الطلاب على هذه الصفحة.' : 'No students are listed on this page.'}</p></div>`;
+};
+
+SCREENS.disc = () => {
+  const list = [
+    {n:'Hamad Al Ketbi', r:'Product manager · Rasa Mobility', a:'2015', dunes:true},
+    {n:'Fatima Al Zaabi', r:'Payments lead · Gulf Pay', a:'2012', dunes:true},
+    {n:'Reem Odeh', r:'Strategy consultant', a:'2014', dunes:true},
+    {n:'Sara Malik', r:'Product coach · paid sessions', a:'', dunes:false},
+    {n:'Dev Patel', r:'AI workflows · reverse mentor', a:'', dunes:false}
+  ];
+  const card = m => `<div class="card tight row between"><div class="row">${avatar(m.n,'mentor')}<div><b>${esc(m.n)}</b><div class="help">${esc(m.r)}</div>${m.dunes ? `<div style="margin-top:4px"><span class="aff">${crest()} Dunes University · ${t('alumni')} · ${m.a} <span class="tick">${ic('check')}</span></span></div>` : ''}</div></div></div>`;
+  const dunes = list.filter(m => m.dunes), other = list.filter(m => !m.dunes);
+  return `<div class="stack"><div class="h1">${t('disc_title')}</div>
+    <div class="row"><label class="switch"><input type="checkbox" id="alumniFilter" ${S.discAlumni?'checked':''} onchange="S.discAlumni=this.checked;render()"> ${t('alumni_of')}</label>
+      <select class="sel small"><option>${t('programme')}: BBA</option></select><select class="sel small"><option>${S.lang==='ar'?'المجال':'Industry'}: ${S.lang==='ar'?'الكل':'All'}</option></select></div>
+    <div class="eyebrow" id="dunesHead">${t('dunes_alumni')}</div>${dunes.map(card).join('')}
+    ${S.discAlumni ? '' : `<div class="eyebrow" id="otherHead">${t('other_mentors')}</div>${other.map(card).join('')}`}
+  </div>`;
+};
+
+function omPair(){ return S.pairs.find(p => p.s === 'om' && p.m === 'ha'); }
+function introCard(forWho){
+  const p = omPair();
+  if (!p || p.st === 'declined' && forWho === 'mentee') return `<div class="empty" id="noIntro"><div class="title">${t('no_intro')}</div><p class="muted">${t('no_intro_b')}</p></div>`;
+  const other = forWho === 'mentee' ? {n:'Hamad Al Ketbi', sub:'Product manager · Rasa Mobility', kind:'mentor', aff:`Dunes University · ${t('alumni')} · 2015`} : {n:'Omar Al Mansoori', sub:(S.lang==='ar'?'الهدف: إدارة المنتجات قبل التخرج':'Goal: product management by graduation'), kind:'mentee', aff:`Dunes University · ${t('student')} · ${t('class_of')} 2027`};
+  const mine = forWho === 'mentee' ? p.ma : p.mo, theirs = forWho === 'mentee' ? p.mo : p.ma;
+  let status = '';
+  if (p.st === 'declined') status = `<div class="card tight stack" id="declinedDone"><div class="row">${badge('danger', t('you_declined'))}</div><p style="margin:0">${t('declined_b')}</p>
+    <div><button type="button" class="btn" id="seeStaff" onclick="S.role='admin';go('pairs')">${S.lang==='ar'?'ما يراه الموظفون':'See what staff see'}</button></div></div>`;
+  else if (mine && theirs) status = `<div class="card tight stack" id="collabStarted"><div class="row">${badge('ok', t('collab_started'))}</div><p style="margin:0">${t('collab_b')}</p>
+    <div class="row"><span class="badge b-ok">${ic('check')}Omar</span><span class="badge b-ok">${ic('check')}Hamad</span></div></div>`;
+  else if (mine) status = `<div class="card tight" id="waiting">${badge('warn', t('waiting_for') + ' ' + other.n.split(' ')[0])}</div>`;
+  return `<div class="card stack" id="introCard">
+    <div class="row">${avatar(other.n, other.kind)}<div><div class="title">${esc(other.n)}</div><div class="help">${esc(other.sub)}</div></div></div>
+    <div><span class="aff">${crest()} ${esc(other.aff)} <span class="tick">${ic('check')}</span></span></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">${t('why_pair')}</div>${reasonBlock('om-ha', S.lang)}</div>
+    <p style="margin:0">${t('ask')}</p>
+    ${theirs && !mine && p.st !== 'declined' ? `<p class="help" style="margin:0">${ic('check','ok')} ${esc(other.n.split(' ')[0])} ${S.lang==='ar'?'قبل':'accepted'}</p>` : ''}
+    ${!mine && p.st !== 'declined' ? `<div class="row"><button type="button" class="btn ember" id="acceptIntro" onclick="respond('${forWho}',true)">${t('accept')}</button><button type="button" class="btn" id="declineIntro" onclick="openDecline('${forWho}')">${t('decline')}</button></div>` : ''}
+    ${status}
+  </div>`;
+}
+function respond(forWho, yes){
+  const p = omPair();
+  if (forWho === 'mentee') p.ma = yes; else p.mo = yes;
+  if (p.ma && p.mo) p.st = 'started';
+  render(); toast(p.st === 'started' ? 'Both accepted. Collab started.' : 'Accepted');
+}
+function openDecline(forWho){
+  openModal(`<div class="stack"><div class="title">${t('decline')}</div>
+    <label class="field"><span>${S.lang==='ar'?'السبب (اختياري)':'Reason (optional)'}</span><select class="sel" id="decReason"><option value="">${S.lang==='ar'?'بدون سبب':'No reason'}</option><option>${S.lang==='ar'?'لا وقت لدي هذا الفصل':'No time this term'}</option><option>${S.lang==='ar'?'ليس مجالي':'Not my field'}</option></select></label>
+    <div class="row"><button type="button" class="btn primary" id="confirmDecline" onclick="doDecline('${forWho}')">${t('decline')}</button><button type="button" class="btn" onclick="closeModal()">${t('back')}</button></div></div>`);
+}
+function doDecline(forWho){
+  const p = omPair(); const reason = $('#decReason').value;
+  if (forWho === 'mentee') p.ma = false; else p.mo = false;
+  p.st = 'declined'; p.reason = reason;
+  S.excluded.push(p.s + '-' + p.m);
+  if (!S.pool.includes(p.s)) S.pool.push(p.s);
+  S.roster.find(r => r.id === 'r1').pair = 'Back in pool';
+  closeModal(); render(); toast('Declined. The pair returned to the pool.');
+}
+SCREENS.intro = () => `<div class="stack"><div class="h1">${t('nav_intro')}</div>${introCard('mentee')}</div>`;
+SCREENS.mintro = () => `<div class="stack"><div class="h1">${t('nav_intro')}</div>${introCard('mentor')}</div>`;
+
+/* ---------- flows ---------- */
+const FLOWS = [
+  {n:1, name:'Org admin: request a pilot from the For-universities page', role:'admin', screen:'fu', setup:s => {}, instr:'Fill every field (try a gmail address to see the flag) and press Request a pilot.'},
+  {n:2, name:'Org admin: create the workspace and verify the domain', role:'admin', screen:'ws', setup:s => { s.org.created = false; s.org.empty = true; s.org.team = [{n:'Nora Haddad', e:'nora.haddad@dunes.ac.ae', r:'Owner'}]; }, instr:'Pick University, create the workspace, then press Check DNS twice (the first check is not found yet).'},
+  {n:3, name:'Org admin: import the CSV and fix bounced invites', role:'admin', screen:'inv', setup:s => { s.org.dsa = ''; }, instr:'Confirm the agreement date, press Check file, send, then correct a bounced email (for example layla.hassan@dunes.ac.ae) and resend.'},
+  {n:4, name:'Mentee: claim an affiliation and verify with a university email code', role:'mentee', screen:'claim', setup:s => { Object.assign(s.claim.mentee, {step:1, st:'none', email:'', sent:false, code:'', tries:5, expired:false, err:'', noEmail:false}); s.joined = false; }, instr:'Pick Dunes, choose Student, enter omar.almansoori@dunes.ac.ae, send the code, then type 482913.'},
+  {n:5, name:'Mentor: claim as alumni without a university email', role:'mentor', screen:'mclaim', setup:s => { Object.assign(s.claim.mentor, {step:1, st:'none', noEmail:false, file:false, note:''}); }, instr:'Pick Dunes, keep Alumni, tick "I do not have a dunes.ac.ae email", attach a file and send it to staff.'},
+  {n:6, name:'Org admin: bulk-approve the alumni queue and reject one with a reason', role:'admin', screen:'queue', setup:s => { s.claim.mentor.st = 'pending'; }, instr:'Press "Select all with evidence", approve, then reject Jake Turner with a reason.'},
+  {n:7, name:'Mentor: see the verified badge on the OneLink and hide it', role:'mentor', screen:'onelink', setup:s => { s.claim.mentor.st = 'verified'; s.badgeShown = true; }, instr:'Turn "Show my Dunes affiliation" off, then on again.'},
+  {n:8, name:'Org admin: create a programme, review AI pairs, swap one, approve and send bilingual intros', role:'admin', screen:'prog', setup:s => { s.programmes = []; s.sugg = []; s.pairs = []; s.pool = []; }, instr:'Create the programme, press Find pairs, swap Mariam to Fatima, Approve all, preview both tabs, then send.'},
+  {n:9, name:'Mentee: join a programme from the org hub and accept the intro', role:'mentee', screen:'hub', setup:s => { s.joined = false; s.pairs = [{s:'om', m:'ha', st:'intro_sent', ma:null, mo:null}]; }, instr:'Press Join, open My intros, read the reasons and press Accept.'},
+  {n:10, name:'Mentor: accept the intro so the collab starts', role:'mentor', screen:'mintro', setup:s => { s.pairs = [{s:'om', m:'ha', st:'intro_sent', ma:true, mo:null}]; }, instr:'Omar already accepted. Press Accept.'},
+  {n:11, name:'Edge: Mentor: decline the intro, so the pair returns to the pool', role:'mentor', screen:'mintro', edge:true, setup:s => { s.pairs = [{s:'om', m:'ha', st:'intro_sent', ma:true, mo:null}]; s.pool = []; }, instr:'Press Decline, pick a reason or none, confirm, then press "See what staff see".'},
+  {n:12, name:'Org admin: read the dashboard counts and preview the term report', role:'admin', screen:'dash', setup:s => {}, instr:'Change the cohort filter, press Term report, then switch between PDF and CSV.'},
+  {n:13, name:"Edge: Org admin: try to open a member's notes", role:'admin', screen:'members', edge:true, setup:s => {}, instr:'Open Omar Al Mansoori, then press Open session notes.'},
+  {n:14, name:'Edge: Org admin: under 30% of pairs met by week 3', role:'admin', screen:'dash', edge:true, setup:s => { s.lowMeet = true; s.week = 3; }, instr:'Read the warning and press See runbook actions.'},
+  {n:15, name:'Edge: Mentee: wrong code, expired code, then send evidence to staff', role:'mentee', screen:'claim', edge:true, setup:s => { Object.assign(s.claim.mentee, {step:3, st:'none', email:'omar.almansoori@dunes.ac.ae', sent:true, code:'', tries:5, expired:false, err:'', noEmail:false, file:false}); }, instr:'Type 111111 and Verify, press "Simulate: code expires", then tick "I do not have a dunes.ac.ae email" and send evidence.'},
+  {n:16, name:'Edge: Org admin: mentorshape AI unavailable, approve with reasons by rules', role:'admin', screen:'match', edge:true, setup:s => { s.aiDown = true; }, instr:'Press Approve on one pair, then Send intros and check the preview uses reasons by rules.'},
+  {n:17, name:'Mentee: find own alumni first in Discover', role:'mentee', screen:'disc', setup:s => {}, instr:'Turn on "Alumni of Dunes University".'},
+  {n:18, name:'Edge: Org admin: under-18 student held until guardian consent', role:'admin', screen:'match', edge:true, setup:s => {}, instr:'Find Yousef in "Waiting for guardian consent" and press Simulate: guardian approves.'}
+];
+function startFlow(n){
+  const f = FLOWS.find(x => x.n === n);
+  const lang = S.lang;
+  S = base(); S.lang = lang; f.setup(S);
+  S.role = f.role; S.screen = f.screen; S.flow = n;
+  closeModal(); render(); window.scrollTo(0,0);
+  if (f.instr){ $('#instrText').textContent = 'Flow ' + n + ': ' + f.instr; $('#instr').hidden = false; } else hideInstr();
+}
+$('#flowList').innerHTML = FLOWS.map(f => `<button type="button" class="flowbtn ${f.edge?'edge':''}" data-n="${f.n}" onclick="startFlow(${f.n})"><b>${f.n}</b>${esc(f.name)}</button>`).join('');
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); if (e.key === 'Enter' && e.target.matches && e.target.matches('tr.click')) e.target.click(); });
+render();
+</script>
+</body>
+</html>
