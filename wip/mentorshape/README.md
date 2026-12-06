@@ -88,3 +88,11 @@ Full lists: [01](01-core-loop/README.md) (12) · [02](02-org-pilot/README.md) (1
 ## Not read in full
 
 The competitors doc (51k characters) was read for evidence quotes only. The persona analysis and plan v0.3 on HaveTML are shortened versions; their full copies are in the repo under `docs/features/` and were not re-read.
+
+## Published
+
+- Repo (source of truth): `bezingo/mentorshapeai`, branch `docs/pcp-mentorshape`, folder `wip/mentorshape/`
+- HaveTML index: [README](https://havetml.com/f/BfwhU94HF9)
+- HaveTML canvas: [mentorshape](https://havetml.com/f/8aZAPwksq2), one card per file
+- Prototypes on HaveTML: [01](https://havetml.com/f/fEzmq7queZ) · [02](https://havetml.com/f/g5qXH6mNjg) · [03](https://havetml.com/f/JtxBr3BXN8) · [04](https://havetml.com/f/rU9QnYDWpG) · [05](https://havetml.com/f/tCDrhrMwvh)
+- Visibility: circle (the owner's circle only). The earlier [Build brief v1](https://havetml.com/f/yUm8PQyxEF) is superseded by this PCP.
