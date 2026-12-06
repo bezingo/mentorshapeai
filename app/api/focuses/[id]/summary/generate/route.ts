@@ -107,13 +107,11 @@ export async function POST(
     // Parse request body
     let transcript: string | undefined
     let regenerate = false
-    let createActionItems = true
 
     try {
       const body = await request.json()
       transcript = body.transcript
       regenerate = body.regenerate === true
-      createActionItems = body.create_action_items !== false // default true
     } catch {
       // No body or invalid JSON
     }
@@ -163,7 +161,6 @@ export async function POST(
       const { summaryId, summary, actionItemIds } = await generateAndSaveFocusSummary(
         focusId,
         transcript,
-        createActionItems
       )
 
       return NextResponse.json({

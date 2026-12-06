@@ -55,14 +55,14 @@ export async function GET(
             id,
             display_name,
             avatar_url,
-            handle,
+            handle:public_handle,
             timezone
           ),
           mentee_profile:profiles!collaborations_mentee_profile_id_fkey(
             id,
             display_name,
             avatar_url,
-            handle,
+            handle:public_handle,
             timezone
           )
         ),

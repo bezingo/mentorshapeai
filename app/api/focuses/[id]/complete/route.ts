@@ -91,7 +91,7 @@ export async function POST(
     const currentStatus = focus.status as FocusStatus
     const transitionResult = isValidFocusStatusTransition(currentStatus, 'completed')
 
-    if (!transitionResult.valid) {
+    if (currentStatus !== 'scheduled' && !transitionResult.valid) {
       return NextResponse.json(
         {
           error: {
@@ -135,6 +135,7 @@ export async function POST(
         updated_at: new Date().toISOString(),
       })
       .eq('id', focusId)
+      .eq('status', currentStatus)
       .select(
         `
         *,

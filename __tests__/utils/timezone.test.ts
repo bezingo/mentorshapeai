@@ -289,8 +289,8 @@ describe('Timezone Utilities', () => {
     })
 
     it('should include UTC times in slots', () => {
-      const fromDate = new Date('2026-01-19') // Sunday
-      const toDate = new Date('2026-01-19')
+      const fromDate = new Date('2026-01-18') // Sunday
+      const toDate = new Date('2026-01-18')
       
       const slots = expandAvailabilityToDateRange(
         0, // Sunday

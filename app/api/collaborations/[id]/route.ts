@@ -54,7 +54,7 @@ export async function GET(
           id,
           display_name,
           avatar_url,
-          handle,
+          handle:public_handle,
           bio,
           timezone
         ),
@@ -62,7 +62,7 @@ export async function GET(
           id,
           display_name,
           avatar_url,
-          handle,
+          handle:public_handle,
           bio,
           timezone
         ),

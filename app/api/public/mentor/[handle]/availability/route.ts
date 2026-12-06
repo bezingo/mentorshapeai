@@ -176,7 +176,7 @@ export async function GET(
 
     if (busyError) {
       console.error('Error fetching busy blocks:', busyError)
-      // Non-fatal - continue without busy blocks
+      return NextResponse.json({ error: { code: 'CALENDAR_UNAVAILABLE', message: 'Calendar availability could not be checked. Try again.' } }, { status: 503 })
     }
 
     // Expand weekly patterns to specific dates

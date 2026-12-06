@@ -1,3 +1,5 @@
+import { fromZonedTime, formatInTimeZone } from 'date-fns-tz'
+
 /**
  * Timezone conversion utilities for availability management.
  * Handles timezone conversions, DST transitions, and IANA timezone validation.
@@ -69,6 +71,7 @@ export const ALL_TIMEZONES = Object.values(COMMON_TIMEZONES).flat()
  * Check if a timezone string is a valid IANA timezone
  */
 export function isValidTimezone(timezone: string): boolean {
+  if (!timezone || (timezone !== 'UTC' && timezone !== 'GMT' && !timezone.includes('/'))) return false
   try {
     Intl.DateTimeFormat(undefined, { timeZone: timezone })
     return true
@@ -128,39 +131,10 @@ export function getTimezoneOffset(timezone: string, date: Date = new Date()): st
  * @returns Offset in minutes (positive = ahead of UTC)
  */
 export function getTimezoneOffsetMinutes(timezone: string, date: Date = new Date()): number {
-  try {
-    // Create a formatter that outputs in the target timezone
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-    
-    // Format the date in the target timezone
-    const parts = formatter.formatToParts(date)
-    const getPart = (type: string) => {
-      const part = parts.find(p => p.type === type)
-      return part ? parseInt(part.value, 10) : 0
-    }
-    
-    // Create a UTC date with the same calendar values
-    const tzDate = new Date(Date.UTC(
-      getPart('year'),
-      getPart('month') - 1,
-      getPart('day'),
-      getPart('hour'),
-      getPart('minute')
-    ))
-    
-    // The difference is the offset
-    return Math.round((date.getTime() - tzDate.getTime()) / 60000) * -1
-  } catch {
-    return 0
-  }
+  const offset = getTimezoneOffset(timezone, date)
+  const hours = Number(offset.slice(1, 3))
+  const minutes = Number(offset.slice(4, 6))
+  return (offset.startsWith('-') ? -1 : 1) * (hours * 60 + minutes) || 0
 }
 
 /**
@@ -178,30 +152,7 @@ export function convertTime(
   targetTimezone: string,
   date: Date = new Date()
 ): string {
-  const [hours, minutes] = time.split(':').map(Number)
-  
-  // Create a date object in the source timezone
-  // We need to construct a date string that JavaScript will interpret correctly
-  const year = date.getFullYear()
-  const month = date.getMonth()
-  const day = date.getDate()
-  
-  // Create a UTC date then adjust for source timezone
-  const sourceDate = new Date(Date.UTC(year, month, day, hours, minutes, 0))
-  
-  // Get the offset differences
-  const sourceOffset = getTimezoneOffsetMinutes(sourceTimezone, sourceDate)
-  const targetOffset = getTimezoneOffsetMinutes(targetTimezone, sourceDate)
-  
-  // Calculate the time in the target timezone
-  const diffMinutes = targetOffset - sourceOffset
-  const targetDate = new Date(sourceDate.getTime() + diffMinutes * 60000)
-  
-  // Format as HH:mm
-  const targetHours = targetDate.getUTCHours()
-  const targetMinutes = targetDate.getUTCMinutes()
-  
-  return `${targetHours.toString().padStart(2, '0')}:${targetMinutes.toString().padStart(2, '0')}`
+  return formatInTimeZone(timeToUTC(time, sourceTimezone, date), targetTimezone, 'HH:mm')
 }
 
 /**
@@ -217,24 +168,8 @@ export function timeToUTC(
   timezone: string,
   date: Date = new Date()
 ): Date {
-  const [hours, minutes] = time.split(':').map(Number)
-  
-  // Create a date string in ISO format with the timezone
-  const year = date.getFullYear()
-  const month = (date.getMonth() + 1).toString().padStart(2, '0')
-  const day = date.getDate().toString().padStart(2, '0')
-  
-  // Format: "2024-01-15T09:00:00" in the source timezone
-  const dateStr = `${year}-${month}-${day}T${time}:00`
-  
-  // Get timezone offset for this specific date/time
-  const tempDate = new Date(dateStr + 'Z')
-  const offsetMinutes = getTimezoneOffsetMinutes(timezone, tempDate)
-  
-  // Create the UTC date by subtracting the offset
-  const utcDate = new Date(tempDate.getTime() - offsetMinutes * 60000)
-  
-  return utcDate
+  const day = date.toISOString().slice(0, 10)
+  return fromZonedTime(day + 'T' + time, timezone)
 }
 
 /**
@@ -302,16 +237,16 @@ export function expandAvailabilityToDateRange(
   
   // Normalize dates to start of day
   const from = new Date(fromDate)
-  from.setHours(0, 0, 0, 0)
+  from.setUTCHours(0, 0, 0, 0)
   
   const to = new Date(toDate)
-  to.setHours(23, 59, 59, 999)
+  to.setUTCHours(23, 59, 59, 999)
   
   // Iterate through each day in the range
   const currentDate = new Date(from)
   
   while (currentDate <= to) {
-    if (currentDate.getDay() === dayOfWeek) {
+    if (currentDate.getUTCDay() === dayOfWeek) {
       const dateStr = currentDate.toISOString().split('T')[0]
       
       // Convert times to UTC for this specific date
@@ -328,7 +263,7 @@ export function expandAvailabilityToDateRange(
     }
     
     // Move to next day
-    currentDate.setDate(currentDate.getDate() + 1)
+    currentDate.setUTCDate(currentDate.getUTCDate() + 1)
   }
   
   return slots

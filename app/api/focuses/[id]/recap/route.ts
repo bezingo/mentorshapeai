@@ -107,15 +107,13 @@ export async function POST(
     let menteeNotes: string | undefined
     let mentorNotes: string | undefined
     let regenerate = false
-    let createActionItems = true
     let format: 'json' | 'html' = 'json'
 
     try {
       const body = await request.json()
-      menteeNotes = body.mentee_notes
-      mentorNotes = body.mentor_notes
+      if (isMentee) menteeNotes = body.mentee_notes
+      if (isMentor) mentorNotes = body.mentor_notes
       regenerate = body.regenerate === true
-      createActionItems = body.create_action_items !== false
       format = body.format === 'html' ? 'html' : 'json'
     } catch {
       // No body or invalid JSON - will use notes from focus_agendas
@@ -142,7 +140,6 @@ export async function POST(
         focusId,
         menteeNotes,
         mentorNotes,
-        createActionItems
       )
 
       // Get session info for HTML generation

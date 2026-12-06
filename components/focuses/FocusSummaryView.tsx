@@ -36,7 +36,8 @@ export interface FocusSummary {
   id: string
   focus_id: string
   summary: string
-  key_decisions?: string[]
+  note_source?: 'typed' | 'ai'
+  key_decisions?: (string | { decision: string; context?: string })[]
   mentee_action_items?: SummaryActionItem[]
   mentor_action_items?: SummaryActionItem[]
   milestone_updates?: MilestoneUpdate[]
@@ -140,7 +141,7 @@ export function FocusSummaryView({
             </CardTitle>
             {summary.generated_at && (
               <Badge variant="outline" className="text-xs">
-                Generated {new Date(summary.generated_at).toLocaleDateString()}
+                {summary.note_source === 'typed' ? 'Typed notes' : 'AI draft'} · {new Date(summary.generated_at).toLocaleDateString()}
               </Badge>
             )}
           </div>
@@ -221,7 +222,7 @@ export function FocusSummaryView({
                   className="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/5"
                 >
                   <CheckCircle2 className="h-4 w-4 text-yellow-500 mt-0.5 shrink-0" />
-                  <span className="text-sm">{decision}</span>
+                  <span className="text-sm">{typeof decision === 'string' ? decision : decision.decision}</span>
                 </li>
               ))}
             </ul>

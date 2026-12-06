@@ -48,6 +48,8 @@ const getSocialProviders = () => {
 }
 
 // Better Auth instance
+const previewOrigin = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+  ? 'https://' + process.env.VERCEL_URL : undefined
 const pool = createDatabasePool()
 export const auth = betterAuth({
   database: pool,
@@ -64,11 +66,12 @@ export const auth = betterAuth({
       maxAge: 60 * 5, // 5 minutes
     },
   },
-  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  baseURL: previewOrigin || process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   secret: process.env.BETTER_AUTH_SECRET || 'placeholder-secret-for-build',
   trustedOrigins: Array.from(
     new Set(
       [
+        previewOrigin,
         process.env.BETTER_AUTH_URL,
         process.env.NEXT_PUBLIC_APP_URL,
         'http://localhost:3000',

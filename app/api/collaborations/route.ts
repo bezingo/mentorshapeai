@@ -1,3 +1,4 @@
+import { offerAvailable } from '@/lib/validations/phase0-offer'
 import { NextResponse, NextRequest } from 'next/server'
 import { requireAuth, ensureUserAndProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -264,7 +265,7 @@ export async function POST(request: NextRequest) {
     if (offer_id) {
       const { data: offer, error: offerError } = await supabase
         .from('mentor_offers')
-        .select('id, mentor_profile_id, is_active')
+        .select('id, mentor_profile_id, is_active, type, price_cents')
         .eq('id', offer_id)
         .single()
 
@@ -287,7 +288,7 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      if (!offer.is_active) {
+      if (!offer.is_active || !offerAvailable(offer.type, offer.price_cents)) {
         return NextResponse.json(
           {
             error: {

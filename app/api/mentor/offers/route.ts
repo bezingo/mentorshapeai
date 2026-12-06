@@ -1,3 +1,4 @@
+import { offerAvailable } from '@/lib/validations/phase0-offer'
 import { NextResponse, NextRequest } from 'next/server'
 import { ensureUserAndProfile, requireAuth } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -118,6 +119,10 @@ export async function POST(request: NextRequest) {
       is_active,
       sort_order,
     } = parseResult.data
+
+    if (!offerAvailable(type, price_cents)) {
+      return NextResponse.json({ error: { code: 'PAID_OFFERS_DISABLED', message: 'Only free offers are available in the pilot' } }, { status: 409 })
+    }
 
     // Validate type-specific requirements
     if (type === 'paid_consult') {

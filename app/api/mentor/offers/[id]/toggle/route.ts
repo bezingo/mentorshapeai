@@ -1,3 +1,4 @@
+import { offerAvailable } from '@/lib/validations/phase0-offer'
 import { NextResponse, NextRequest } from 'next/server'
 import { ensureUserAndProfile, requireAuth } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -27,7 +28,7 @@ export async function PATCH(
     // Fetch the existing offer to verify ownership and get current status
     const { data: existingOffer, error: fetchError } = await serviceSupabase
       .from('mentor_offers')
-      .select('id, mentor_profile_id, is_active')
+      .select('id, mentor_profile_id, is_active, type, price_cents')
       .eq('id', id)
       .single()
 

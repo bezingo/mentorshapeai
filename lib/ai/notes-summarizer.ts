@@ -7,7 +7,6 @@ import {
   FocusSummarySchema,
   type FocusSummary,
   saveFocusSummary,
-  createActionItemsFromSummary,
 } from './transcript-summarizer'
 
 /**
@@ -374,8 +373,7 @@ export async function generateSummaryFromNotes(
 export async function generateAndSaveSummaryFromNotes(
   focusId: string,
   menteeNotes?: string,
-  mentorNotes?: string,
-  createActionItems: boolean = true
+  mentorNotes?: string
 ): Promise<{
   summaryId: string
   summary: FocusSummary
@@ -387,20 +385,7 @@ export async function generateAndSaveSummaryFromNotes(
   // Save the summary
   const summaryId = await saveFocusSummary(focusId, summary)
 
-  // Create action items if requested
-  let actionItemIds: string[] = []
-  if (createActionItems) {
-    const context = await gatherNotesContext(focusId)
-    actionItemIds = await createActionItemsFromSummary(
-      focusId,
-      context.focus.collaboration_id,
-      context.menteeProfileId,
-      context.mentorProfileId,
-      summary
-    )
-  }
-
-  return { summaryId, summary, actionItemIds }
+  return { summaryId, summary, actionItemIds: [] }
 }
 
 /**

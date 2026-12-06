@@ -383,7 +383,7 @@ export async function POST(
 
     if (busyError) {
       console.error('Error checking busy blocks:', busyError)
-      // Non-fatal - allow booking even if we can't check busy blocks
+      return NextResponse.json({ error: { code: 'CALENDAR_UNAVAILABLE', message: 'Calendar availability could not be checked. Try again.' } }, { status: 503 })
     }
 
     if (busyBlocks && busyBlocks.length > 0) {

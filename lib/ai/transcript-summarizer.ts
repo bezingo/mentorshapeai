@@ -423,6 +423,7 @@ export async function saveFocusSummary(focusId: string, summary: FocusSummary): 
       .from('focus_summaries')
       .update({
         summary: summary.summary,
+        note_source: 'ai',
         key_decisions: summary.key_decisions,
         mentee_action_items: summary.mentee_action_items,
         mentor_action_items: summary.mentor_action_items,
@@ -444,6 +445,7 @@ export async function saveFocusSummary(focusId: string, summary: FocusSummary): 
       .insert({
         focus_id: focusId,
         summary: summary.summary,
+        note_source: 'ai',
         key_decisions: summary.key_decisions,
         mentee_action_items: summary.mentee_action_items,
         mentor_action_items: summary.mentor_action_items,
@@ -461,77 +463,14 @@ export async function saveFocusSummary(focusId: string, summary: FocusSummary): 
   }
 }
 
-/**
- * Create action items in the database from extracted summary items
- */
-export async function createActionItemsFromSummary(
-  focusId: string,
-  collaborationId: string,
-  menteeProfileId: string,
-  mentorProfileId: string,
-  summary: FocusSummary
-): Promise<string[]> {
-  const supabase = createServiceClient()
-  const createdIds: string[] = []
-
-  const allActionItems = [
-    ...summary.mentee_action_items.map((item) => ({
-      ...item,
-      assignee_profile_id: menteeProfileId,
-    })),
-    ...summary.mentor_action_items.map((item) => ({
-      ...item,
-      assignee_profile_id: mentorProfileId,
-    })),
-  ]
-
-  for (const item of allActionItems) {
-    // Calculate due date based on suggested_due_days
-    const dueDate = item.suggested_due_days
-      ? new Date(Date.now() + item.suggested_due_days * 24 * 60 * 60 * 1000)
-          .toISOString()
-          .split('T')[0]
-      : null
-
-    const { data, error } = await supabase
-      .from('action_items')
-      .insert({
-        focus_id: focusId,
-        collaboration_id: collaborationId,
-        assignee_profile_id: item.assignee_profile_id,
-        title: item.title,
-        description: item.description,
-        due_date: dueDate,
-        status: 'pending',
-      })
-      .select('id')
-      .single()
-
-    if (error) {
-      console.error(`Failed to create action item "${item.title}":`, error)
-      continue // Continue with other items even if one fails
-    }
-
-    createdIds.push(data.id)
-  }
-
-  return createdIds
-}
-
-/**
- * Generate summary, save it, and create action items in one operation
- */
 export async function generateAndSaveFocusSummary(
   focusId: string,
-  transcript: string,
-  createActionItems: boolean = true
+  transcript: string
 ): Promise<{
   summaryId: string
   summary: FocusSummary
   actionItemIds: string[]
 }> {
-  // Gather context to get profile IDs
-  const context = await gatherTranscriptContext(focusId, transcript)
 
   // Generate the summary
   const summary = await generateFocusSummary(focusId, transcript)
@@ -539,19 +478,7 @@ export async function generateAndSaveFocusSummary(
   // Save the summary
   const summaryId = await saveFocusSummary(focusId, summary)
 
-  // Create action items if requested
-  let actionItemIds: string[] = []
-  if (createActionItems) {
-    actionItemIds = await createActionItemsFromSummary(
-      focusId,
-      context.focus.collaboration_id,
-      context.menteeProfileId,
-      context.mentorProfileId,
-      summary
-    )
-  }
-
-  return { summaryId, summary, actionItemIds }
+  return { summaryId, summary, actionItemIds: [] }
 }
 
 /**
@@ -594,7 +521,7 @@ export async function autoGenerateSummaryAfterFocus(focusId: string): Promise<bo
       return false
     }
 
-    await generateAndSaveFocusSummary(focusId, transcript, true)
+    await generateAndSaveFocusSummary(focusId, transcript)
     console.log(`Auto-generated summary for focus ${focusId}`)
     return true
   } catch (err) {

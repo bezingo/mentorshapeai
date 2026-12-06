@@ -33,6 +33,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { FocusAgendaView, type FocusAgenda } from '@/components/focuses/FocusAgendaView'
+import { Button as ActionButton } from '@/components/base/buttons/button'
+import { SessionReview } from '@/components/focuses/SessionReview'
 import { FocusSummaryView, type FocusSummary } from '@/components/focuses/FocusSummaryView'
 import { cn } from '@/lib/utils'
 import type { FocusStatus } from '@/lib/validations/focus'
@@ -164,6 +166,20 @@ export default function FocusDetailPage({ params }: PageProps) {
       setFocus({ ...focus, ...result.data })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to cancel')
+    } finally {
+      setIsCancelling(false)
+    }
+  }
+
+  async function completeSession() {
+    setIsCancelling(true)
+    try {
+      const response = await fetch('/api/focuses/' + focusId + '/complete', { method: 'POST' })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error?.message || 'Could not complete session')
+      setFocus(current => current && { ...current, status: 'completed' })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not complete session')
     } finally {
       setIsCancelling(false)
     }
@@ -304,6 +320,9 @@ export default function FocusDetailPage({ params }: PageProps) {
 
             {/* Actions */}
             <div className="flex items-center gap-2">
+              {(focus.status === 'in_progress' || (focus.status === 'scheduled' &&
+                scheduledDate.getTime() + focus.duration_minutes * 60000 <= Date.now())) &&
+                <ActionButton disabled={isCancelling} onClick={completeSession}>Mark session complete</ActionButton>}
               {canJoin && focus.meeting_url && (
                 <a href={focus.meeting_url} target="_blank" rel="noopener noreferrer">
                   <Button className="gap-2">
@@ -381,7 +400,7 @@ export default function FocusDetailPage({ params }: PageProps) {
                 </div>
                 <div className="text-xs text-muted-foreground">Mentor</div>
               </div>
-              {focus.user_role === 'mentee' && (
+              {focus.user_role === 'mentor' && (
                 <Badge variant="secondary" className="shrink-0">You</Badge>
               )}
             </div>
@@ -400,7 +419,7 @@ export default function FocusDetailPage({ params }: PageProps) {
                 </div>
                 <div className="text-xs text-muted-foreground">Mentee</div>
               </div>
-              {focus.user_role === 'mentor' && (
+              {focus.user_role === 'mentee' && (
                 <Badge variant="secondary" className="shrink-0">You</Badge>
               )}
             </div>
@@ -444,7 +463,7 @@ export default function FocusDetailPage({ params }: PageProps) {
       </Card>
 
       {/* Tabs for Agenda and Summary */}
-      <Tabs defaultValue="agenda" className="space-y-4">
+      <Tabs key={focus.status} defaultValue={focus.status === 'completed' ? 'summary' : 'agenda'} className="space-y-4">
         <TabsList>
           <TabsTrigger value="agenda" className="gap-2">
             Agenda
@@ -487,7 +506,7 @@ export default function FocusDetailPage({ params }: PageProps) {
         </TabsContent>
 
         <TabsContent value="summary">
-          <FocusSummaryView
+          {focus.status === 'completed' ? <SessionReview focusId={focusId} role={focus.user_role} onRateMood={handleRateMood} /> : <FocusSummaryView
             summary={focus.summary}
             userRole={focus.user_role}
             onRateMood={
@@ -495,7 +514,7 @@ export default function FocusDetailPage({ params }: PageProps) {
                 ? handleRateMood
                 : undefined
             }
-          />
+          />}
         </TabsContent>
       </Tabs>
     </div>
