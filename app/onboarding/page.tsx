@@ -1,309 +1,467 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { AnimatePresence } from 'motion/react'
-import { Loader2 } from 'lucide-react'
+import { Suspense, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ChevronLeft, Loader2 } from 'lucide-react'
 import { useSession } from '@/lib/auth-client'
 import { useI18n } from '@/lib/i18n'
-import { StepWrapper } from '@/components/onboarding/step-wrapper'
-import { RoleSelectionStep } from '@/components/onboarding/role-selection-step'
-import { ProfileSetupStep } from '@/components/onboarding/profile-setup-step'
-import { OrgJoinStep } from '@/components/onboarding/org-join-step'
-import { GoalsSetupStep } from '@/components/onboarding/goals-setup-step'
-import { ConsentStep } from '@/components/onboarding/consent-step'
+import { LanguageToggle } from '@/components/ui/language-toggle'
+import { AscentLogo } from '@/components/auth/AscentLogo'
+import { RolePickerStep } from '@/components/onboarding/v2/RolePickerStep'
+import { ProfileImportStep } from '@/components/onboarding/v2/ProfileImportStep'
+import { RoleSetupStep } from '@/components/onboarding/v2/RoleSetupStep'
+import { UniversityAffiliationStep } from '@/components/onboarding/v2/UniversityAffiliationStep'
+import { NotificationsConsentStep } from '@/components/onboarding/v2/NotificationsConsentStep'
+import { FirstMatchesStep } from '@/components/onboarding/v2/FirstMatchesStep'
+import type { FullOnboardingState, OnboardingRole } from '@/components/onboarding/v2/types'
 
-type Step = 'role' | 'profile' | 'org' | 'goals' | 'consent'
-type Role = 'mentee' | 'mentor' | 'org_admin'
-type GoalCategory = 'finance' | 'career' | 'personal_growth' | 'entrepreneurship'
+const TOTAL_STEPS = 6
 
-interface OnboardingData {
-  role: Role | null
-  displayName: string
-  avatarUrl?: string
-  orgInviteCode?: string
-  skipOrg: boolean
-  goals: Array<{ category: GoalCategory; description: string }>
-  dateOfBirth?: string
-  guardianEmail?: string
-  consented: boolean
+const INITIAL_STATE: FullOnboardingState = {
+  role: 'mentee',
+  displayName: '',
+  handle: '',
+  linkedinUrl: '',
+  headline: '',
+  bio: '',
+  topics: ['Product', 'Career change'],
+  mentorPreferences: ['Has hired PMs', 'Fintech'],
+  budget: 'free',
+  goal: null,
+  mentorOffer: {
+    title: 'Your first portfolio review',
+    isPaid: false,
+    priceAed: 350,
+    durationMinutes: 45,
+  },
+  reverseTopics: ['AI tools at work', 'Prompting'],
+  reverseExchange: 'swap',
+  affiliation: {
+    orgId: '',
+    orgName: '',
+    orgShort: '',
+    kind: 'student',
+    programme: '',
+    graduationYear: '2027',
+    verificationEmail: '',
+    verificationCode: '',
+    inviteCode: '',
+    verified: false,
+    pendingReview: false,
+    showOnOneLink: true,
+    skipped: false,
+  },
+  notifications: {
+    bookings: true,
+    reminders: true,
+    streakAtRisk: true,
+    newPeople: false,
+    whatsappPhone: '',
+  },
+  isOver18: true,
+  dateOfBirth: '',
+  guardianEmail: '',
+  consented: true,
 }
 
-const TOTAL_STEPS = 5
-
-export default function OnboardingPage() {
+function OnboardingWizardContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { data: session, isPending } = useSession()
   const { locale } = useI18n()
-  const isArabic = locale === 'ar'
+  const isAr = locale === 'ar'
 
-  const [currentStep, setCurrentStep] = useState<Step>('role')
-  const [isLoading, setIsLoading] = useState(false)
-  const [data, setData] = useState<OnboardingData>({
-    role: null,
-    displayName: '',
-    skipOrg: false,
-    goals: [],
-    consented: false,
-  })
+  const [step, setStep] = useState<number>(1)
+  const [state, setState] = useState<FullOnboardingState>(INITIAL_STATE)
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
-  // Redirect to sign-in if not authenticated
+  // Hydrate pending sign-up context (handle, role, age gate) from URL & sessionStorage
   useEffect(() => {
-    if (!isPending && !session) {
-      router.push('/sign-in?redirect=/onboarding')
-    }
-  }, [session, isPending, router])
+    const paramRole = searchParams.get('role') as OnboardingRole | null
+    const paramHandle = (searchParams.get('handle') || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '')
 
-  // Get step number for progress indicator
-  const getStepNumber = (step: Step): number => {
-    const steps: Step[] = ['role', 'profile', 'org', 'goals', 'consent']
-    return steps.indexOf(step) + 1
-  }
+    let stored: Partial<{
+      handle: string
+      role: OnboardingRole
+      isOver18: boolean
+      dateOfBirth: string
+      guardianEmail: string
+    }> = {}
 
-  // Get step titles
-  const getStepTitle = (step: Step): string => {
-    const titles: Record<Step, { en: string; ar: string }> = {
-      role: { en: 'Choose your role', ar: 'اختر دورك' },
-      profile: { en: 'Set up your profile', ar: 'أنشئ ملفك الشخصي' },
-      org: { en: 'Join your organization', ar: 'انضم إلى مؤسستك' },
-      goals: { en: 'Set your goals', ar: 'حدد أهدافك' },
-      consent: { en: 'Confirm and start', ar: 'تأكيد والبدء' },
-    }
-    return isArabic ? titles[step].ar : titles[step].en
-  }
-
-  const getStepDescription = (step: Step): string | undefined => {
-    const descriptions: Partial<Record<Step, { en: string; ar: string }>> = {
-      role: { 
-        en: 'This helps us personalize your experience',
-        ar: 'هذا يساعدنا على تخصيص تجربتك'
-      },
-      profile: { 
-        en: 'Let mentors know who you are',
-        ar: 'دع المرشدين يعرفون من أنت'
-      },
-      goals: { 
-        en: 'What do you want to achieve?',
-        ar: 'ماذا تريد أن تحقق؟'
-      },
-    }
-    const desc = descriptions[step]
-    return desc ? (isArabic ? desc.ar : desc.en) : undefined
-  }
-
-  // Navigate between steps
-  const goBack = useCallback(() => {
-    const stepOrder: Step[] = ['role', 'profile', 'org', 'goals', 'consent']
-    const currentIndex = stepOrder.indexOf(currentStep)
-    if (currentIndex > 0) {
-      setCurrentStep(stepOrder[currentIndex - 1])
-    }
-  }, [currentStep])
-
-  const goNext = useCallback((nextStep: Step) => {
-    setCurrentStep(nextStep)
-  }, [])
-
-  // Handle role selection
-  const handleRoleSelect = (role: Role) => {
-    setData(prev => ({ ...prev, role }))
-    goNext('profile')
-  }
-
-  // Handle profile setup
-  const handleProfileSubmit = async (profileData: { displayName: string; avatarFile?: File }) => {
-    setIsLoading(true)
-    try {
-      let avatarUrl: string | undefined
-
-      // Upload avatar if provided
-      if (profileData.avatarFile) {
-        const formData = new FormData()
-        formData.append('file', profileData.avatarFile)
-        const res = await fetch('/api/profile/avatar', {
-          method: 'POST',
-          body: formData,
-        })
-        if (res.ok) {
-          const result = await res.json()
-          avatarUrl = result.data?.avatar_url
-        }
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem('ms:pending-signup')
+        if (raw) stored = JSON.parse(raw)
+      } catch {
+        // ignore storage errors
       }
-
-      setData(prev => ({
-        ...prev,
-        displayName: profileData.displayName,
-        avatarUrl,
-      }))
-
-      goNext('org')
-    } catch (error) {
-      console.error('Error uploading avatar:', error)
-    } finally {
-      setIsLoading(false)
     }
-  }
 
-  // Handle org join
-  const handleOrgJoin = (orgData: { inviteCode?: string; skipOrg: boolean }) => {
-    setData(prev => ({
+    const validRoles: OnboardingRole[] = ['mentor', 'mentee', 'both', 'reverse', 'org_admin']
+    const resolvedRole =
+      paramRole && validRoles.includes(paramRole)
+        ? paramRole
+        : stored.role && validRoles.includes(stored.role)
+          ? stored.role
+          : undefined
+
+    setState((prev) => ({
       ...prev,
-      orgInviteCode: orgData.inviteCode,
-      skipOrg: orgData.skipOrg,
+      role: resolvedRole || prev.role,
+      handle: paramHandle || stored.handle || prev.handle,
+      displayName: session?.user?.name || prev.displayName,
+      isOver18: typeof stored.isOver18 === 'boolean' ? stored.isOver18 : prev.isOver18,
+      dateOfBirth: stored.dateOfBirth || prev.dateOfBirth,
+      guardianEmail: stored.guardianEmail || prev.guardianEmail,
     }))
-    
-    // Skip goals step for org_admin role
-    if (data.role === 'org_admin') {
-      goNext('consent')
-    } else {
-      goNext('goals')
+  }, [searchParams, session?.user?.name])
+
+  const stepLabels = isAr
+    ? ['الدور', 'الملف الشخصي', 'هدفك أو عرضك', 'الجامعة', 'الإشعارات', 'الترشيحات الأولى']
+    : ['Your role', 'Your profile', 'Your goal', 'Your university', 'Stay in the loop', 'First matches']
+
+  const isWideStep =
+    step === 3 && (state.role === 'mentee' || state.role === 'both')
+
+  const handleFinish = async () => {
+    setSaveError(null)
+
+    if (!state.consented) {
+      setSaveError(
+        isAr
+          ? 'يرجى الموافقة على إرشادات السلامة والخصوصية للمتابعة.'
+          : 'Please accept the privacy and safety guidelines to continue.'
+      )
+      setStep(5)
+      return
     }
-  }
 
-  // Handle goals setup
-  const handleGoalsSubmit = (goals: Array<{ category: GoalCategory; description: string }>) => {
-    setData(prev => ({ ...prev, goals }))
-    goNext('consent')
-  }
-
-  // Handle consent and complete onboarding
-  const handleConsentSubmit = async (consentData: {
-    consented: boolean
-    dateOfBirth?: string
-    guardianEmail?: string
-  }) => {
-    setIsLoading(true)
+    setIsSaving(true)
     try {
-      // Save all onboarding data
       const response = await fetch('/api/onboarding/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...data,
-          ...consentData,
+          role: state.role,
+          displayName: state.displayName || session?.user?.name || 'Member',
+          handle: state.handle || undefined,
+          headline: state.headline || undefined,
+          bio: state.bio || undefined,
+          topics: state.topics,
+          mentorPreferences: state.mentorPreferences,
+          budget: state.budget,
+          reverseTopics: state.reverseTopics,
+          reverseExchange: state.reverseExchange,
+          goal: state.goal
+            ? {
+                outcome: state.goal.outcome,
+                rawText: state.goal.rawText,
+                targetDateIso: state.goal.targetDateIso,
+                measure: state.goal.measure,
+                privacy: state.goal.privacy,
+                milestones: state.goal.milestones,
+                category: 'career',
+              }
+            : undefined,
+          mentorOffer:
+            state.role === 'mentor' || state.role === 'both' ? state.mentorOffer : undefined,
+          affiliation: state.affiliation.skipped ? undefined : state.affiliation,
+          skipOrg: state.affiliation.skipped,
+          notifications: state.notifications,
+          dateOfBirth: !state.isOver18 ? state.dateOfBirth : undefined,
+          guardianEmail: !state.isOver18 ? state.guardianEmail : undefined,
+          consented: state.consented,
         }),
       })
 
+      if (response.status === 401) {
+        // User walked through onboarding before signing in — save progress and route to sign-up
+        try {
+          sessionStorage.setItem(
+            'ms:pending-signup',
+            JSON.stringify({
+              handle: state.handle,
+              role: state.role,
+              isOver18: state.isOver18,
+              dateOfBirth: state.dateOfBirth,
+              guardianEmail: state.guardianEmail,
+            })
+          )
+        } catch {}
+        router.push('/sign-up?redirect=/onboarding')
+        return
+      }
+
       if (response.ok) {
-        // Redirect to dashboard based on role
-        const dashboardPath = data.role === 'org_admin' 
-          ? '/dashboard/counselor'
-          : data.role === 'mentor'
-          ? '/dashboard/mentor'
-          : '/dashboard'
-        
-        router.push(dashboardPath)
+        try {
+          sessionStorage.removeItem('ms:pending-signup')
+        } catch {}
+        const target =
+          state.role === 'org_admin'
+            ? '/dashboard/counselor'
+            : state.role === 'mentor'
+              ? '/dashboard'
+              : '/dashboard'
+        router.push(target)
         router.refresh()
       } else {
-        const error = await response.json()
-        console.error('Onboarding failed:', error)
+        const err = await response.json().catch(() => null)
+        setSaveError(
+          err?.error ||
+            (isAr ? 'تعذّر حفظ بيانات الإعداد. حاول مرة أخرى.' : 'Could not save setup. Please try again.')
+        )
       }
-    } catch (error) {
-      console.error('Error completing onboarding:', error)
+    } catch {
+      setSaveError(isAr ? 'حدث خطأ في الاتصال.' : 'Connection error. Please try again.')
     } finally {
-      setIsLoading(false)
+      setIsSaving(false)
     }
   }
 
-  // Check if user is potentially a minor (for consent step)
-  const isMinor = data.dateOfBirth 
-    ? new Date().getFullYear() - new Date(data.dateOfBirth).getFullYear() < 18
-    : false
+  const handleNext = () => {
+    setSaveError(null)
+    if (step === 1 && state.role === 'org_admin') {
+      // Org admins skip the personal goal/offer step
+      setStep(2)
+      return
+    }
+    if (step === 2 && state.role === 'org_admin') {
+      setStep(4)
+      return
+    }
+    if (step < TOTAL_STEPS) {
+      setStep((s) => s + 1)
+    } else {
+      handleFinish()
+    }
+  }
 
-  // Show loading while checking auth
+  const handleBack = () => {
+    setSaveError(null)
+    if (step === 4 && state.role === 'org_admin') {
+      setStep(2)
+      return
+    }
+    setStep((s) => Math.max(1, s - 1))
+  }
+
+  const handleSkip = () => {
+    if (step === 4) {
+      setState((prev) => ({ ...prev, affiliation: { ...prev.affiliation, skipped: true } }))
+    }
+    handleNext()
+  }
+
+  const nextCtaLabel = () => {
+    if (step === TOTAL_STEPS) {
+      return isAr ? 'الانتقال إلى لوحة التحكم' : 'Go to my dashboard'
+    }
+    if (step === 3 && (state.role === 'mentee' || state.role === 'both')) {
+      return isAr ? 'حفظ الهدف والمتابعة' : 'Save goal and continue'
+    }
+    return isAr ? 'متابعة' : 'Continue'
+  }
+
   if (isPending) {
     return (
-      <div className="flex items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-ms-ember" />
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="size-7 animate-spin text-[#1a1550]" />
       </div>
     )
   }
 
   return (
-    <div className="w-full max-w-lg px-4">
-      <AnimatePresence mode="wait">
-        {currentStep === 'role' && (
-          <StepWrapper
-            key="role"
-            title={getStepTitle('role')}
-            description={getStepDescription('role')}
-            currentStep={getStepNumber('role')}
-            totalSteps={TOTAL_STEPS}
-            showBackButton={false}
-          >
-            <RoleSelectionStep
-              onSelect={handleRoleSelect}
-              defaultValue={data.role || undefined}
-            />
-          </StepWrapper>
-        )}
+    <>
+      {/* Top Bar matching Screen 04 & Screen 03 */}
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[#1a1550]/10 bg-white px-4 py-3.5 sm:px-8">
+        <div className="flex items-center gap-3">
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label={isAr ? 'رجوع' : 'Back'}
+              className="inline-flex size-9 items-center justify-center rounded-full bg-[#f3f3fa] text-[#1a1550] hover:bg-[#e7e7f3] transition-colors"
+            >
+              <ChevronLeft className="size-4 rtl:rotate-180" />
+            </button>
+          )}
+          <AscentLogo height={24} href="/" />
+        </div>
 
-        {currentStep === 'profile' && (
-          <StepWrapper
-            key="profile"
-            title={getStepTitle('profile')}
-            description={getStepDescription('profile')}
-            currentStep={getStepNumber('profile')}
-            totalSteps={TOTAL_STEPS}
-            onBack={goBack}
-          >
-            <ProfileSetupStep
-              onSubmit={handleProfileSubmit}
-              defaultName={session?.user?.name || data.displayName}
-              defaultAvatarUrl={session?.user?.image || data.avatarUrl}
-              isLoading={isLoading}
-            />
-          </StepWrapper>
-        )}
+        {/* Segmented Progress Bar */}
+        <div className="hidden md:flex flex-col gap-1.5 w-full max-w-[320px]">
+          <div className="flex items-center justify-between font-mono text-[11px] text-[#524d7a]">
+            <span>
+              {isAr
+                ? `الخطوة ${step} من ${TOTAL_STEPS} · ${stepLabels[step - 1]}`
+                : `Step ${step} of ${TOTAL_STEPS} · ${stepLabels[step - 1]}`}
+            </span>
+          </div>
+          <div className="grid grid-cols-6 gap-1.5">
+            {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+              <span
+                key={i}
+                className={`h-1.5 rounded-full transition-colors ${
+                  i + 1 <= step ? 'bg-[#1a1550]' : 'bg-[#1a1550]/14'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
 
-        {currentStep === 'org' && (
-          <StepWrapper
-            key="org"
-            title={getStepTitle('org')}
-            currentStep={getStepNumber('org')}
-            totalSteps={TOTAL_STEPS}
-            onBack={goBack}
-          >
-            <OrgJoinStep
-              onSubmit={handleOrgJoin}
-              userEmail={session?.user?.email}
-              isLoading={isLoading}
-            />
-          </StepWrapper>
-        )}
+        <div className="flex items-center gap-2">
+          {step > 1 && step < TOTAL_STEPS && (
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#524d7a] hover:text-[#1a1550] hover:bg-[#f3f3fa]"
+            >
+              {isAr ? 'تخطي' : 'Skip'}
+            </button>
+          )}
+          <LanguageToggle />
+        </div>
+      </header>
 
-        {currentStep === 'goals' && (
-          <StepWrapper
-            key="goals"
-            title={getStepTitle('goals')}
-            description={getStepDescription('goals')}
-            currentStep={getStepNumber('goals')}
-            totalSteps={TOTAL_STEPS}
-            onBack={goBack}
-          >
-            <GoalsSetupStep
-              onSubmit={handleGoalsSubmit}
-              isLoading={isLoading}
+      {/* Mobile Progress Bar */}
+      <div className="md:hidden px-4 pt-3 flex flex-col gap-1.5">
+        <div className="flex items-center justify-between font-mono text-[11px] text-[#524d7a]">
+          <span>
+            {isAr
+              ? `الخطوة ${step} من ${TOTAL_STEPS} · ${stepLabels[step - 1]}`
+              : `Step ${step} of ${TOTAL_STEPS} · ${stepLabels[step - 1]}`}
+          </span>
+        </div>
+        <div className="grid grid-cols-6 gap-1">
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 rounded-full ${
+                i + 1 <= step ? 'bg-[#1a1550]' : 'bg-[#1a1550]/14'
+              }`}
             />
-          </StepWrapper>
-        )}
+          ))}
+        </div>
+      </div>
 
-        {currentStep === 'consent' && (
-          <StepWrapper
-            key="consent"
-            title={getStepTitle('consent')}
-            currentStep={getStepNumber('consent')}
-            totalSteps={TOTAL_STEPS}
-            onBack={goBack}
-          >
-            <ConsentStep
-              onSubmit={handleConsentSubmit}
-              isMinor={isMinor}
-              isLoading={isLoading}
+      {/* Main Step Content */}
+      <main className="flex-1 w-full mx-auto px-4 sm:px-6 pt-8 pb-28">
+        <div className={`mx-auto ${isWideStep ? 'max-w-[1140px]' : 'max-w-[640px]'}`}>
+          {saveError && (
+            <div
+              role="alert"
+              className="mb-5 rounded-[14px] bg-[#fee2e2] px-4 py-3 text-[13px] text-[#991b1b]"
+            >
+              {saveError}
+            </div>
+          )}
+
+          {step === 1 && (
+            <RolePickerStep
+              value={state.role}
+              onChange={(role) => setState((prev) => ({ ...prev, role }))}
             />
-          </StepWrapper>
-        )}
-      </AnimatePresence>
-    </div>
+          )}
+
+          {step === 2 && (
+            <ProfileImportStep
+              displayName={state.displayName}
+              handle={state.handle}
+              linkedinUrl={state.linkedinUrl}
+              headline={state.headline}
+              bio={state.bio}
+              topics={state.topics}
+              onChange={(patch) => setState((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
+
+          {step === 3 && (
+            <RoleSetupStep
+              role={state.role}
+              topics={state.topics}
+              mentorPreferences={state.mentorPreferences}
+              budget={state.budget}
+              goal={state.goal}
+              mentorOffer={state.mentorOffer}
+              reverseTopics={state.reverseTopics}
+              reverseExchange={state.reverseExchange}
+              onChange={(patch) => setState((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
+
+          {step === 4 && (
+            <UniversityAffiliationStep
+              value={state.affiliation}
+              displayName={state.displayName || session?.user?.name || ''}
+              handle={state.handle}
+              userRole={state.role}
+              onChange={(affiliation) => setState((prev) => ({ ...prev, affiliation }))}
+            />
+          )}
+
+          {step === 5 && (
+            <NotificationsConsentStep
+              notifications={state.notifications}
+              isOver18={state.isOver18}
+              dateOfBirth={state.dateOfBirth}
+              guardianEmail={state.guardianEmail}
+              consented={state.consented}
+              onChange={(patch) => setState((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
+
+          {step === 6 && <FirstMatchesStep role={state.role} />}
+        </div>
+      </main>
+
+      {/* Sticky Bottom Action Bar (Screen 03 & Screen 05) */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#1a1550]/10 bg-white/95 backdrop-blur px-4 py-3.5 sm:px-8">
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 ${
+            isWideStep ? 'max-w-[1140px]' : 'max-w-[640px]'
+          }`}
+        >
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={handleBack}
+              disabled={isSaving}
+              className="rounded-full bg-[#f3f3fa] text-[#1a1550] min-h-[48px] px-5 text-[15px] font-semibold hover:bg-[#e7e7f3] transition-colors"
+            >
+              {isAr ? 'رجوع' : 'Back'}
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <button
+            type="button"
+            onClick={handleNext}
+            disabled={isSaving}
+            className="flex-1 sm:flex-none sm:min-w-[220px] inline-flex items-center justify-center gap-2 rounded-full bg-[#1a1550] text-white min-h-[48px] px-7 text-[15px] font-semibold hover:bg-[#2a2470] transition-colors disabled:opacity-50"
+          >
+            {isSaving && <Loader2 className="size-4 animate-spin" />}
+            <span>{nextCtaLabel()}</span>
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#f3f3fa]">
+          <Loader2 className="size-7 animate-spin text-[#1a1550]" />
+        </div>
+      }
+    >
+      <OnboardingWizardContent />
+    </Suspense>
   )
 }

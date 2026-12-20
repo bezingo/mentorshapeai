@@ -1,15 +1,13 @@
 import { createAuthClient } from 'better-auth/react'
+import { magicLinkClient } from 'better-auth/client/plugins'
 
 /**
- * Better Auth client for browser-side authentication
- * 
- * Uses same-origin /api/auth endpoint - no need to hardcode baseURL.
- * The client automatically uses the current origin for API calls.
+ * Better Auth client for browser-side authentication.
+ * Uses same-origin /api/auth endpoint and includes the magic-link client plugin.
  */
 export const authClient = createAuthClient({
-  // Use relative path for same-origin requests
-  // This works correctly in production (Vercel) and development (localhost)
   baseURL: typeof window !== 'undefined' ? window.location.origin : '',
+  plugins: [magicLinkClient()],
 })
 
 export const {

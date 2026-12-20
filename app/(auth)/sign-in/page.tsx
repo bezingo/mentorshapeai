@@ -1,20 +1,29 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { signIn } from '@/lib/auth-client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2, Mail, Lock, AlertCircle } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
+import { OAuthButtons, type OAuthProviderId } from '@/components/auth/OAuthButtons'
+import { CheckEmailView } from '@/components/auth/CheckEmailView'
+import { RecoverAccessView } from '@/components/auth/RecoverAccessView'
 
-function SignInForm() {
+type ViewState = 'form' | 'sent' | 'recover'
+
+interface AuthCaps {
+  google: boolean
+  apple: boolean
+  linkedin: boolean
+  emailConfigured: boolean
+}
+
+function SignInContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { t, dir, isRTL } = useI18n()
+  const { locale } = useI18n()
+  const isAr = locale === 'ar'
 
   const redirectParam = searchParams.get('redirect')
   const redirectTo =
@@ -22,193 +31,329 @@ function SignInForm() {
       ? redirectParam
       : '/dashboard'
 
-  const [email, setEmail] = useState('')
+  const [view, setView] = useState<ViewState>('form')
+  const [authMode, setAuthMode] = useState<'magic' | 'password'>('magic')
+  const [caps, setCaps] = useState<AuthCaps>({
+    google: true,
+    apple: false,
+    linkedin: false,
+    emailConfigured: true,
+  })
+
+  const [email, setEmail] = useState(searchParams.get('email') || '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [infoNotice, setInfoNotice] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const [oauthLoading, setOauthLoading] = useState<OAuthProviderId | null>(null)
+  const [resentNotice, setResentNotice] = useState(false)
 
-  const handleEmailSignIn = async (e: React.FormEvent) => {
-    e.preventDefault()
+  useEffect(() => {
+    fetch('/api/auth/capabilities')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setCaps(data)
+      })
+      .catch(() => {})
+  }, [])
+
+  const handleOAuth = async (provider: OAuthProviderId) => {
     setError(null)
+    setInfoNotice(null)
+
+    if (!caps[provider]) {
+      const label = provider === 'google' ? 'Google' : provider === 'apple' ? 'Apple' : 'LinkedIn'
+      setInfoNotice(
+        isAr
+          ? `تسجيل الدخول عبر ${label} قيد الإعداد حالياً. استخدم البريد الإلكتروني أدناه.`
+          : `${label} sign-in is not configured in this environment yet. Use email below to continue.`
+      )
+      return
+    }
+
+    setOauthLoading(provider)
+    try {
+      await signIn.social({
+        provider: provider as 'google',
+        callbackURL: redirectTo,
+      })
+    } catch {
+      setError(
+        isAr
+          ? 'تعذّر الاتصال بمزود الحساب. جرّب البريد الإلكتروني أدناه.'
+          : 'Could not reach the sign-in provider. Try continuing with email.'
+      )
+      setOauthLoading(null)
+    }
+  }
+
+  const sendMagicSignInLink = async (isResend = false) => {
+    if (!email.trim()) {
+      setError(isAr ? 'أدخل بريدك الإلكتروني أولاً' : 'Enter your email address first')
+      return
+    }
+    setError(null)
+    setInfoNotice(null)
     setIsLoading(true)
 
     try {
-      const result = await signIn.email({
-        email,
-        password,
+      const result = await signIn.magicLink({
+        email: email.trim(),
+        callbackURL: redirectTo,
       })
 
       if (result.error) {
-        setError(result.error.message || t.errors.validationError)
+        setError(
+          result.error.message ||
+            (isAr ? 'تعذّر إرسال رابط الدخول.' : 'Could not send sign-in link.')
+        )
       } else {
-        router.push(redirectTo)
-        router.refresh()
+        setView('sent')
+        if (isResend) {
+          setResentNotice(true)
+          setTimeout(() => setResentNotice(false), 4000)
+        }
       }
     } catch {
-      setError(t.errors.genericError)
+      setError(
+        isAr
+          ? 'حدث خطأ أثناء إرسال الرابط. يمكنك الدخول بكلمة المرور.'
+          : 'Something went wrong sending the link. Try signing in with a password.'
+      )
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleGoogleSignIn = async () => {
+  const handlePasswordSignIn = async (e: React.FormEvent) => {
+    e.preventDefault()
     setError(null)
-    setIsGoogleLoading(true)
+    setInfoNotice(null)
+    setIsLoading(true)
 
     try {
-      await signIn.social({
-        provider: 'google',
-        callbackURL: redirectTo,
+      const result = await signIn.email({
+        email: email.trim(),
+        password,
       })
+
+      if (result.error) {
+        setError(
+          result.error.message ||
+            (isAr ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة' : 'Invalid email or password')
+        )
+      } else {
+        router.push(redirectTo)
+        router.refresh()
+      }
     } catch {
-      setError(t.errors.networkError)
-      setIsGoogleLoading(false)
+      setError(isAr ? 'حدث خطأ غير متوقع. حاول مرة أخرى.' : 'Something went wrong. Please try again.')
+    } finally {
+      setIsLoading(false)
     }
   }
 
+  if (view === 'sent') {
+    return (
+      <CheckEmailView
+        email={email}
+        emailConfigured={caps.emailConfigured}
+        onBack={() => setView('form')}
+        onRecover={() => setView('recover')}
+        onResend={() => sendMagicSignInLink(true)}
+        onSwitchToPassword={() => {
+          setAuthMode('password')
+          setView('form')
+        }}
+        isResending={isLoading}
+        resentNotice={resentNotice}
+      />
+    )
+  }
+
+  if (view === 'recover') {
+    return (
+      <RecoverAccessView
+        email={email}
+        onBack={() => setView('form')}
+        onResendLink={() => sendMagicSignInLink(true)}
+        onUseDifferentEmail={() => {
+          setEmail('')
+          setView('form')
+        }}
+        onUseEmailCode={() => {
+          setAuthMode('magic')
+          setView('form')
+        }}
+        isResending={isLoading}
+      />
+    )
+  }
+
   return (
-    <div className="w-full max-w-md">
-      {/* Card */}
-      <div className="bg-ms-surface-000 rounded-xl border border-ms-line shadow-ms-float p-6 sm:p-8">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <h1 className="text-2xl font-semibold text-ms-ink tracking-tight">
-            {t.auth.signIn}
-          </h1>
-          <p className="mt-2 text-ms-ink-muted">
-            Sign in to continue your mentorship journey
-          </p>
-        </div>
-
-        {/* Error alert */}
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleEmailSignIn} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-ms-ink-muted">
-              Email
-            </Label>
-            <div className="relative">
-              <Mail className={`absolute top-3 h-4 w-4 text-ms-ink-subtle ${isRTL ? 'end-3' : 'start-3'}`} />
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={`${isRTL ? 'pe-9 ps-3' : 'ps-9 pe-3'} bg-ms-surface-000 border-ms-line text-ms-ink placeholder:text-ms-ink-subtle focus:border-ms-ember focus:ring-ms-ember`}
-                required
-                disabled={isLoading}
-                dir="ltr"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password" className="text-ms-ink-muted">
-              Password
-            </Label>
-            <div className="relative">
-              <Lock className={`absolute top-3 h-4 w-4 text-ms-ink-subtle ${isRTL ? 'end-3' : 'start-3'}`} />
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={`${isRTL ? 'pe-9 ps-3' : 'ps-9 pe-3'} bg-ms-surface-000 border-ms-line text-ms-ink placeholder:text-ms-ink-subtle focus:border-ms-ember focus:ring-ms-ember`}
-                required
-                disabled={isLoading}
-              />
-            </div>
-          </div>
-
-          <Button
-            type="submit"
-            className="w-full bg-ms-ember text-ms-on-ember hover:bg-ms-ember/90 font-semibold"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                Signing in...
-              </>
-            ) : (
-              t.auth.signIn
-            )}
-          </Button>
-        </form>
-
-        {/* Divider */}
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-ms-line" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-ms-surface-000 px-2 text-ms-ink-subtle">
-              {t.common.or}
-            </span>
-          </div>
-        </div>
-
-        {/* Google sign-in */}
-        <Button
-          variant="outline"
-          className="w-full border-ms-line text-ms-ink hover:bg-ms-surface-200"
-          onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading}
-        >
-          {isGoogleLoading ? (
-            <Loader2 className="me-2 h-4 w-4 animate-spin" />
-          ) : (
-            <svg className="me-2 h-4 w-4" viewBox="0 0 24 24">
-              <path
-                fill="currentColor"
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-              />
-              <path
-                fill="currentColor"
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              />
-              <path
-                fill="currentColor"
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-              />
-              <path
-                fill="currentColor"
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-              />
-            </svg>
-          )}
-          Continue with Google
-        </Button>
-
-        {/* Sign up link */}
-        <p className="mt-6 text-center text-sm text-ms-ink-muted">
-          Don&apos;t have an account?{' '}
+    <div className="flex flex-col gap-5">
+      {/* Heading */}
+      <div className="flex flex-col gap-2">
+        <h1 className="text-[36px] sm:text-[40px] leading-[40px] sm:leading-[42px] font-semibold tracking-[-0.025em] text-[#1a1550]">
+          {isAr ? 'مرحباً بعودتك' : 'Sign in'}
+        </h1>
+        <p className="text-[15px] leading-[22px] text-[#524d7a]">
+          {isAr ? 'جديد على mentorshape؟ ' : 'New to mentorshape? '}
           <Link
-            href="/sign-up"
-            className="font-semibold text-ms-ember hover:text-ms-ember/80 transition-colors"
+            href={
+              redirectParam
+                ? `/sign-up?redirect=${encodeURIComponent(redirectTo)}`
+                : '/sign-up'
+            }
+            className="font-semibold text-[#1a1550] underline underline-offset-4 hover:text-[#b3320b]"
           >
-            {t.auth.signUp}
+            {isAr ? 'أنشئ حسابك' : 'Create your account'}
           </Link>
         </p>
       </div>
+
+      {/* OAuth Buttons */}
+      <OAuthButtons
+        loadingProvider={oauthLoading}
+        disabled={isLoading}
+        onSelect={handleOAuth}
+      />
+
+      {/* OR Divider */}
+      <div className="flex items-center gap-3 text-[#7f7ca8] font-mono text-[12px] font-medium">
+        <span className="flex-1 h-px bg-[#1a1550]/14" />
+        <span>{isAr ? 'أو' : 'OR'}</span>
+        <span className="flex-1 h-px bg-[#1a1550]/14" />
+      </div>
+
+      {/* Alerts */}
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[12px] bg-[#fee2e2] px-3.5 py-3 text-[13px] leading-[18px] text-[#991b1b]"
+        >
+          <AlertCircle className="size-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+      {infoNotice && (
+        <div className="rounded-[12px] bg-[#ffdce3] px-3.5 py-3 text-[13px] leading-[18px] text-[#1a1550]">
+          {infoNotice}
+        </div>
+      )}
+
+      {/* Email Form */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (authMode === 'magic') {
+            sendMagicSignInLink(false)
+          } else {
+            handlePasswordSignIn(e)
+          }
+        }}
+        className="flex flex-col gap-3.5"
+      >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="signin-email" className="text-[13px] font-semibold text-[#1a1550]">
+            {isAr ? 'البريد الإلكتروني' : 'Email'}
+          </label>
+          <input
+            id="signin-email"
+            type="email"
+            dir="ltr"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            disabled={isLoading}
+            className="w-full rounded-[12px] bg-white px-3.5 min-h-[48px] text-[15px] text-[#1a1550] placeholder:text-[#7f7ca8] shadow-[inset_0_0_0_1.5px_rgba(26,21,80,0.18)] focus:shadow-[inset_0_0_0_2px_#1a1550] outline-none transition-shadow"
+          />
+        </div>
+
+        {authMode === 'password' && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="signin-password" className="text-[13px] font-semibold text-[#1a1550]">
+              {isAr ? 'كلمة المرور' : 'Password'}
+            </label>
+            <input
+              id="signin-password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              disabled={isLoading}
+              className="w-full rounded-[12px] bg-white px-3.5 min-h-[48px] text-[15px] text-[#1a1550] placeholder:text-[#7f7ca8] shadow-[inset_0_0_0_1.5px_rgba(26,21,80,0.18)] focus:shadow-[inset_0_0_0_2px_#1a1550] outline-none transition-shadow"
+            />
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={isLoading || oauthLoading !== null}
+          className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#1a1550] text-white min-h-[52px] px-6 text-[15px] font-semibold hover:bg-[#2a2470] transition-colors disabled:opacity-50 mt-1"
+        >
+          {isLoading && <Loader2 className="size-4 animate-spin" />}
+          <span>
+            {authMode === 'magic'
+              ? isAr
+                ? 'أرسل لي رابط تسجيل الدخول'
+                : 'Email me a sign-in link'
+              : isAr
+                ? 'تسجيل الدخول'
+                : 'Sign in'}
+          </span>
+        </button>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null)
+              setAuthMode(authMode === 'magic' ? 'password' : 'magic')
+            }}
+            className="text-[13px] font-medium text-[#524d7a] hover:text-[#1a1550] underline underline-offset-4"
+          >
+            {authMode === 'magic'
+              ? isAr
+                ? 'استخدم كلمة المرور'
+                : 'Use password instead'
+              : isAr
+                ? 'استخدم رابط دخول سريع'
+                : 'Use a sign-in link instead'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setView('recover')}
+            className="text-[13px] font-medium text-[#524d7a] hover:text-[#1a1550] underline underline-offset-4"
+          >
+            {isAr ? 'لا يمكنك الدخول؟' : "Can't sign in?"}
+          </button>
+        </div>
+      </form>
+
+      {/* Guest-to-account note */}
+      <p className="text-[13px] leading-[18px] text-[#524d7a]">
+        {isAr
+          ? 'حجزت أو اشتريت كزائر سابقاً؟ استخدم نفس البريد الإلكتروني وستنتقل جلساتك معك.'
+          : 'Booked or bought as a guest before? Use the same email and your sessions come with you.'}
+      </p>
     </div>
   )
 }
 
 export default function SignInPage() {
   return (
-    <Suspense fallback={null}>
-      <SignInForm />
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="size-7 animate-spin text-[#1a1550]" />
+        </div>
+      }
+    >
+      <SignInContent />
     </Suspense>
   )
 }
