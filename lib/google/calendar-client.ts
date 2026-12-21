@@ -9,16 +9,20 @@ import { encryptOAuthTokens, decryptOAuthTokens } from '@/lib/crypto/tokens'
  */
 
 // Google OAuth configuration
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET
+const GOOGLE_CLIENT_ID = process.env.CALENDAR_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID
+const GOOGLE_CLIENT_SECRET = process.env.CALENDAR_GOOGLE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET
 const GOOGLE_REDIRECT_URI = process.env.NEXT_PUBLIC_APP_URL
   ? `${process.env.NEXT_PUBLIC_APP_URL}/api/mentor/calendar/callback`
   : 'http://localhost:3000/api/mentor/calendar/callback'
 
 // OAuth scopes for calendar access
+export function isTestCalendarId(value?: string | null): value is string {
+  return !!value && /^[a-z0-9._-]{1,128}@group\.calendar\.google\.com$/i.test(value)
+}
+
 export const CALENDAR_SCOPES = [
-  'https://www.googleapis.com/auth/calendar.readonly',
-  'https://www.googleapis.com/auth/calendar.events.readonly',
+  'https://www.googleapis.com/auth/calendar.events.freebusy',
+  'https://www.googleapis.com/auth/meetings.space.created',
 ]
 
 /**
@@ -53,7 +57,7 @@ export function getAuthorizationUrl(state: string): string {
     scope: CALENDAR_SCOPES,
     state,
     prompt: 'consent', // Force consent screen to get refresh token
-    include_granted_scopes: true,
+    include_granted_scopes: false,
   })
 }
 
@@ -63,7 +67,7 @@ export function getAuthorizationUrl(state: string): string {
  * @param code - The authorization code from the OAuth callback
  * @returns Object containing tokens and expiry
  */
-export async function exchangeCodeForTokens(code: string): Promise<{
+export async function exchangeCodeForTokens(code: string, calendarId: string): Promise<{
   access_token: string
   refresh_token: string
   expiry_date: number
@@ -76,6 +80,13 @@ export async function exchangeCodeForTokens(code: string): Promise<{
     throw new Error('Failed to obtain tokens: missing access_token or refresh_token')
   }
 
+  if (!CALENDAR_SCOPES.every(scope => tokens.scope?.split(' ').includes(scope))) {
+    throw new Error('The test calendar and Meet permissions are both required')
+  }
+  oauth2Client.setCredentials(tokens)
+  const start = new Date()
+  await fetchBusyBlocks(google.calendar({version: 'v3', auth: oauth2Client}), calendarId,
+    start.toISOString(), new Date(start.getTime() + 60000).toISOString())
   return {
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token,
@@ -89,9 +100,9 @@ export async function exchangeCodeForTokens(code: string): Promise<{
  * @param profileId - The user's profile ID
  * @returns Authenticated Calendar API client, or null if no connection exists
  */
-export async function getCalendarClient(
+async function getConnectedOAuthClient(
   profileId: string
-): Promise<calendar_v3.Calendar | null> {
+): Promise<OAuth2Client | null> {
   const supabase = createServiceClient()
 
   // Fetch the user's calendar connection
@@ -158,7 +169,25 @@ export async function getCalendarClient(
     }
   }
 
-  return google.calendar({ version: 'v3', auth: oauth2Client })
+  return oauth2Client
+}
+
+export async function getCalendarClient(profileId: string): Promise<calendar_v3.Calendar | null> {
+  const auth = await getConnectedOAuthClient(profileId)
+  return auth ? google.calendar({ version: 'v3', auth }) : null
+}
+
+/** A standalone Meet space sends no invitations and creates no calendar events. */
+export async function createSessionMeet(hostId: string, guestId: string) {
+  const db = createServiceClient()
+  const { data, error } = await db.from('calendar_connections').select('profile_id').eq('profile_id', guestId).maybeSingle()
+  if (error) throw new Error('Could not check calendar consent')
+  if (!data) return null
+  const auth = await getConnectedOAuthClient(hostId)
+  if (!auth) return null
+  const result = await google.meet({version: 'v2', auth}).spaces.create({requestBody: {}})
+  if (!result.data.meetingUri) throw new Error('Meet did not return a meeting link')
+  return result.data.meetingUri
 }
 
 /**
@@ -203,59 +232,14 @@ export async function fetchBusyBlocks(
     summary?: string
   }>
 > {
-  // Use events.list to get events with details
-  const response = await calendar.events.list({
-    calendarId,
-    timeMin,
-    timeMax,
-    singleEvents: true, // Expand recurring events
-    orderBy: 'startTime',
-    maxResults: 2500, // Maximum allowed
+  if (!isTestCalendarId(calendarId)) throw new Error('A dedicated test calendar is required')
+  const { data } = await calendar.freebusy.query({
+    requestBody: { timeMin, timeMax, items: [{ id: calendarId }] },
   })
-
-  const busyBlocks: Array<{
-    event_id: string
-    start: string
-    end: string
-    summary?: string
-  }> = []
-
-  if (response.data.items) {
-    for (const event of response.data.items) {
-      // Skip cancelled events
-      if (event.status === 'cancelled') continue
-
-      // Skip events where user has declined
-      if (event.attendees) {
-        const userAttendee = event.attendees.find((a) => a.self === true)
-        if (userAttendee?.responseStatus === 'declined') continue
-      }
-
-      // Get start and end times
-      const start = event.start?.dateTime || event.start?.date
-      const end = event.end?.dateTime || event.end?.date
-
-      if (start && end && event.id) {
-        // For all-day events, the date format is YYYY-MM-DD
-        // Convert to ISO format for consistency
-        const startISO = event.start?.dateTime
-          ? start
-          : new Date(start).toISOString()
-        const endISO = event.end?.dateTime
-          ? end
-          : new Date(end).toISOString()
-
-        busyBlocks.push({
-          event_id: event.id,
-          start: startISO,
-          end: endISO,
-          summary: event.summary || undefined,
-        })
-      }
-    }
-  }
-
-  return busyBlocks
+  const entry = data.calendars?.[calendarId]
+  if (!entry || entry.errors?.length || !entry.busy) throw new Error('Test calendar availability is unavailable')
+  return entry.busy.flatMap(({ start, end }) => start && end
+    ? [{ event_id: start + '/' + end, start, end }] : [])
 }
 
 /**

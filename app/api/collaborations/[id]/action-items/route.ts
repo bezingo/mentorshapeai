@@ -101,7 +101,7 @@ export async function GET(
           id,
           display_name,
           avatar_url,
-          handle
+          handle:public_handle
         ),
         focus:focuses!action_items_focus_id_fkey(
           id,
@@ -296,7 +296,7 @@ export async function POST(
           id,
           display_name,
           avatar_url,
-          handle
+          handle:public_handle
         ),
         focus:focuses!action_items_focus_id_fkey(
           id,

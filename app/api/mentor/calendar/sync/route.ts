@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireAuth, getCurrentProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getCalendarClient, fetchBusyBlocks } from '@/lib/google/calendar-client'
-import { renewWebhookChannelIfNeeded } from '@/lib/google/calendar-webhooks'
+
 
 // Number of days to sync ahead
 const SYNC_DAYS_AHEAD = 14
@@ -144,12 +144,6 @@ export async function POST() {
     }
 
     // Check and renew webhook if needed
-    try {
-      await renewWebhookChannelIfNeeded(profile.id)
-    } catch (err) {
-      console.warn('Failed to renew webhook channel:', err)
-    }
-
     return NextResponse.json({
       data: {
         message: 'Calendar synced successfully',

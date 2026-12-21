@@ -1,3 +1,4 @@
+import { bookingAvailability } from '@/lib/google/booking-availability'
 import { NextResponse, NextRequest } from 'next/server'
 import { requireAuth, ensureUserAndProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -8,6 +9,7 @@ import {
   calculateFocusEndTime,
   doFocusTimesOverlap,
 } from '@/lib/validations/focus'
+import { createSessionMeet } from '@/lib/google/calendar-client'
 import { getZoomClient, createZoomMeeting } from '@/lib/zoom/client'
 
 /**
@@ -321,65 +323,20 @@ export async function POST(
       }
     }
 
-    // Check mentor availability for the requested slot
-    // First, get the day of week in mentor's timezone (or UTC if not set)
-    const mentorProfile = collaboration.mentor_profile as { timezone?: string } | null
-    const mentorTimezone = mentorProfile?.timezone || 'UTC'
-
-    // Get mentor's availability patterns
-    const { data: availabilitySlots, error: availError } = await supabase
-      .from('mentor_availability')
-      .select('day_of_week, start_time, end_time, timezone')
-      .eq('profile_id', collaboration.mentor_profile_id)
-      .eq('is_active', true)
-
-    if (availError) {
-      console.error('Error fetching mentor availability:', availError)
-      // Non-fatal - allow booking even if we can't check availability
+    try {
+      const conflict = await bookingAvailability(collaboration.mentor_profile_id, collaboration.mentee_profile_id, startTime, endTime)
+      if (conflict) return NextResponse.json({error: {message: conflict}}, {status: 409})
+    } catch {
+      return NextResponse.json({error: {message: 'Calendar availability could not be checked.'}}, {status: 503})
     }
 
-    // Check if the requested time falls within any availability slot
-    // This is a simplified check - for full accuracy, use the /api/mentor/availability/slots endpoint
-    if (availabilitySlots && availabilitySlots.length > 0) {
-      const requestedDay = startTime.getUTCDay()
-      const requestedHour = startTime.getUTCHours()
-      const requestedMinute = startTime.getUTCMinutes()
-      const requestedTimeMinutes = requestedHour * 60 + requestedMinute
-
-      const hasMatchingSlot = availabilitySlots.some((slot) => {
-        if (slot.day_of_week !== requestedDay) return false
-
-        const [slotStartHour, slotStartMinute] = slot.start_time.split(':').map(Number)
-        const [slotEndHour, slotEndMinute] = slot.end_time.split(':').map(Number)
-
-        const slotStartMinutes = slotStartHour * 60 + slotStartMinute
-        const slotEndMinutes = slotEndHour * 60 + slotEndMinute
-
-        // Check if the requested time falls within this slot
-        // Note: This is a simplified check that doesn't account for timezone conversion
-        // In production, you'd want to convert times properly using the mentor's timezone
-        return (
-          requestedTimeMinutes >= slotStartMinutes &&
-          requestedTimeMinutes + duration_minutes <= slotEndMinutes
-        )
-      })
-
-      // Warn if no matching slot, but don't block booking
-      // (mentor may have made ad-hoc availability)
-      if (!hasMatchingSlot) {
-        console.warn(
-          `Focus booked outside mentor's regular availability: ${scheduled_at}`
-        )
-      }
-    }
-
-    // Check for mentor's calendar busy blocks
+    // Check cached calendar conflicts
     const { data: busyBlocks, error: busyError } = await supabase
       .from('calendar_busy_blocks')
       .select('id, start_time, end_time')
-      .eq('profile_id', collaboration.mentor_profile_id)
-      .lte('start_time', endTime.toISOString())
-      .gte('end_time', startTime.toISOString())
+      .in('profile_id', [collaboration.mentor_profile_id, collaboration.mentee_profile_id])
+      .lt('start_time', endTime.toISOString())
+      .gt('end_time', startTime.toISOString())
 
     if (busyError) {
       console.error('Error checking busy blocks:', busyError)
@@ -398,6 +355,16 @@ export async function POST(
       )
     }
 
+    let sessionLink = meeting_url
+    if (!sessionLink && meeting_provider === 'google_meet') {
+      try {
+        sessionLink = await createSessionMeet(collaboration.mentor_profile_id, collaboration.mentee_profile_id)
+        if (!sessionLink) return NextResponse.json({error: {message: 'Both participants must connect their test Google accounts first.'}}, {status: 409})
+      } catch {
+        return NextResponse.json({error: {message: 'Google Meet is unavailable. Try a manual meeting link.'}}, {status: 503})
+      }
+    }
+
     // Create the focus
     const { data: newFocus, error: createError } = await supabase
       .from('focuses')
@@ -406,13 +373,14 @@ export async function POST(
         scheduled_at,
         duration_minutes,
         status: 'scheduled',
-        meeting_url: meeting_url || null,
+        meeting_url: sessionLink || null,
         meeting_provider: meeting_provider || null,
       })
       .select()
       .single()
 
     if (createError) {
+      if (createError.code === 'PT409') return NextResponse.json({error: {message: 'A participant is already booked at that time.'}}, {status: 409})
       console.error('Error creating focus:', createError)
       return NextResponse.json(
         { error: { code: 'CREATE_FAILED', message: createError.message } },
@@ -426,7 +394,7 @@ export async function POST(
     const menteeProfile = collaboration.mentee_profile as { display_name?: string } | null
 
     try {
-      const zoomClient = await getZoomClient(collaboration.mentor_profile_id)
+      const zoomClient = sessionLink || process.env.CALENDAR_GOOGLE_CLIENT_ID ? null : await getZoomClient(collaboration.mentor_profile_id)
 
       if (zoomClient) {
         const mentorName = mentorProfileForZoom?.display_name || 'Mentor'

@@ -131,7 +131,9 @@ export function AvailabilityStep() {
     try {
       const response = await fetch('/api/mentor/calendar/auth-url')
       const data = await response.json()
-      if (data.data?.auth_url) {
+      if (data.data?.requires_test_calendar) {
+        window.location.href = '/dashboard/mentor/availability'
+      } else if (data.data?.auth_url) {
         window.location.href = data.data.auth_url
       }
     } catch {

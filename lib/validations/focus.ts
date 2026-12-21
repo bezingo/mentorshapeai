@@ -41,7 +41,7 @@ export const BookFocusSchema = z.object({
     })
     .default(60),
   // Optional fields for future calendar/meeting integration
-  meeting_url: z.string().url('Invalid meeting URL').nullable().optional(),
+  meeting_url: z.string().url('Invalid meeting URL').regex(/^https:\/\//i, 'Use an HTTPS meeting link').nullable().optional(),
   meeting_provider: z.enum(['zoom', 'google_meet', 'teams']).nullable().optional(),
 })
 
@@ -63,7 +63,7 @@ export const UpdateFocusSchema = z
       .max(500, 'Cancellation reason must be 500 characters or less')
       .nullable()
       .optional(),
-    meeting_url: z.string().url('Invalid meeting URL').nullable().optional(),
+    meeting_url: z.string().url('Invalid meeting URL').regex(/^https:\/\//i, 'Use an HTTPS meeting link').nullable().optional(),
   })
   .refine(
     (data) => {

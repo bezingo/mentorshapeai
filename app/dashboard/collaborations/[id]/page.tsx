@@ -103,7 +103,7 @@ async function CollaborationDetailContent({ id }: { id: string }) {
         id,
         display_name,
         avatar_url,
-        handle,
+        handle:public_handle,
         bio,
         timezone
       ),
@@ -111,7 +111,7 @@ async function CollaborationDetailContent({ id }: { id: string }) {
         id,
         display_name,
         avatar_url,
-        handle,
+        handle:public_handle,
         bio,
         timezone
       ),
@@ -413,6 +413,9 @@ async function CollaborationDetailContent({ id }: { id: string }) {
 
         {/* Right column - Timeline & info */}
         <div className="space-y-6">
+          {(collaboration.status === 'accepted' || collaboration.status === 'active') && (
+            <Link className="underline" href={`/dashboard/collaborations/${id}/focuses`}>View or book a session</Link>
+          )}
           {/* Collaboration info */}
           <Card>
             <CardHeader>

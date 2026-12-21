@@ -64,6 +64,7 @@ export function CalendarConnectCard({
   className,
 }: CalendarConnectCardProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const [calendarId, setCalendarId] = useState('')
   const [failed, setFailed] = useState(false)
   const { locale } = useI18n()
   const c = getPagesCopy(locale).availability.calendar
@@ -73,7 +74,7 @@ export function CalendarConnectCard({
     setFailed(false)
 
     try {
-      const response = await fetch('/api/mentor/calendar/auth-url')
+      const response = await fetch('/api/mentor/calendar/auth-url?calendar_id=' + encodeURIComponent(calendarId.trim()))
       const data = await response.json()
 
       if (!response.ok || !data.data?.auth_url) {
@@ -127,10 +128,14 @@ export function CalendarConnectCard({
       </div>
 
       <div className="flex shrink-0 flex-col gap-2 md:max-w-[260px] md:items-end">
+        <label className="text-ms-body-s">
+          {locale === 'ar' ? 'معرّف تقويم Google المخصّص للاختبار' : 'Dedicated Google test calendar ID'}
+          <input type="text" className="mt-1 w-full border p-2" value={calendarId} onChange={e => setCalendarId(e.target.value)} placeholder="…@group.calendar.google.com" />
+        </label>
         <button
           type="button"
           onClick={handleConnect}
-          disabled={isLoading}
+          disabled={isLoading || !calendarId.trim()}
           className={buttonClass('secondary', 'md', 'w-full md:w-auto')}
         >
           {isLoading ? (

@@ -42,6 +42,8 @@ interface FocusBookingModalProps {
   onBook: (data: {
     scheduled_at: string
     duration_minutes: number
+    meeting_provider?: "google_meet"
+    meeting_url?: string
   }) => Promise<void>
 }
 
@@ -65,6 +67,9 @@ export function FocusBookingModal({
   // Selection state
   const [selectedSlot, setSelectedSlot] = useState<AvailableSlot | null>(null)
   const [duration, setDuration] = useState<number>(60)
+
+  const [useMeet, setUseMeet] = useState(false)
+  const [manualLink, setManualLink] = useState('')
 
   // Loading states
   const [isLoadingSlots, setIsLoadingSlots] = useState(false)
@@ -163,6 +168,7 @@ export function FocusBookingModal({
       await onBook({
         scheduled_at: selectedSlot.start_time_utc,
         duration_minutes: duration,
+        ...(useMeet ? { meeting_provider: "google_meet" as const } : { meeting_url: manualLink.trim() || undefined }),
       })
       onOpenChange(false)
     } catch (err) {
@@ -274,6 +280,9 @@ export function FocusBookingModal({
             </div>
           </div>
 
+          {!useMeet && <label className="block">Meeting link (optional)
+            <input className="block w-full rounded-md border p-2" type="url" value={manualLink} onChange={e => setManualLink(e.target.value)} placeholder="https://" />
+          </label>}
           {/* Selection Summary */}
           {selectedSlot && selectedTimeDisplay && (
             <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
@@ -290,7 +299,7 @@ export function FocusBookingModal({
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Video className="h-4 w-4" />
-                <span>Zoom meeting will be created automatically</span>
+                <label><input type="checkbox" checked={useMeet} onChange={e => setUseMeet(e.target.checked)} /> Create a Google Meet link using both participants’ connected test accounts</label>
               </div>
             </div>
           )}

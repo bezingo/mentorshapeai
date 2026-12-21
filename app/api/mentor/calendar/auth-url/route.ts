@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server'
 import { requireAuth, getCurrentProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createOAuthState } from '@/lib/crypto/tokens'
-import { getAuthorizationUrl } from '@/lib/google/calendar-client'
+import { getAuthorizationUrl, isTestCalendarId } from '@/lib/google/calendar-client'
 
 /**
  * GET /api/mentor/calendar/auth-url
  * Generate Google OAuth URL with calendar.readonly scope
  * Includes state parameter with encrypted profile_id and CSRF token
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requireAuth()
     const profile = await getCurrentProfile()
@@ -26,24 +26,29 @@ export async function GET() {
     // Check if calendar is already connected
     const { data: existingConnection } = await supabase
       .from('calendar_connections')
-      .select('id')
+      .select('id, provider, calendar_id, connected_at, last_sync_at')
       .eq('profile_id', profile.id)
       .single()
 
     if (existingConnection) {
+      return NextResponse.json({ data: { connection: existingConnection } })
+    }
+    const calendarId = new URL(request.url).searchParams.get('calendar_id')
+    if (!calendarId) return NextResponse.json({data: {requires_test_calendar: true}})
+    if (!isTestCalendarId(calendarId)) {
       return NextResponse.json(
         {
           error: {
-            code: 'CALENDAR_ALREADY_CONNECTED',
-            message: 'A calendar is already connected. Disconnect it first to connect a different account.',
+            code: 'TEST_CALENDAR_REQUIRED',
+            message: 'Enter the ID of a secondary calendar dedicated to this test.',
           },
         },
-        { status: 409 }
+        { status: 400 }
       )
     }
 
     // Create encrypted state parameter with profile_id and CSRF token
-    const state = createOAuthState(profile.id)
+    const state = createOAuthState(profile.id, calendarId)
 
     // Generate the Google OAuth URL
     const authUrl = getAuthorizationUrl(state)

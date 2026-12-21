@@ -167,10 +167,10 @@ export function generateCsrfToken(): string {
  * @param profileId - The user's profile ID
  * @returns Encrypted state string
  */
-export function createOAuthState(profileId: string): string {
+export function createOAuthState(profileId: string, calendarId?: string): string {
   const csrfToken = generateCsrfToken()
   const state = JSON.stringify({
-    profile_id: profileId,
+    profile_id: profileId, calendar_id: calendarId,
     csrf_token: csrfToken,
     timestamp: Date.now(),
   })
@@ -186,6 +186,7 @@ export function createOAuthState(profileId: string): string {
  */
 export function parseOAuthState(encryptedState: string): {
   profile_id: string
+  calendar_id?: string
   csrf_token: string
   timestamp: number
 } | null {

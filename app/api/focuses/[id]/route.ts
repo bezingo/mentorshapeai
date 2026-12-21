@@ -1,3 +1,4 @@
+import { bookingAvailability } from '@/lib/google/booking-availability'
 import { NextResponse, NextRequest } from 'next/server'
 import { requireAuth, ensureUserAndProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -374,17 +375,24 @@ export async function PATCH(
         }
       }
 
-      // Check mentor's calendar busy blocks
+      try {
+        const conflict = await bookingAvailability(collaboration.mentor_profile_id, collaboration.mentee_profile_id, startTime, endTime)
+        if (conflict) return NextResponse.json({error: {message: conflict}}, {status: 409})
+      } catch {
+        return NextResponse.json({error: {message: 'Calendar availability could not be checked.'}}, {status: 503})
+      }
+
+      // Check cached calendar conflicts
       const { data: busyBlocks, error: busyError } = await supabase
         .from('calendar_busy_blocks')
         .select('id, start_time, end_time')
-        .eq('profile_id', collaboration.mentor_profile_id)
-        .lte('start_time', endTime.toISOString())
-        .gte('end_time', startTime.toISOString())
+        .in('profile_id', [collaboration.mentor_profile_id, collaboration.mentee_profile_id])
+        .lt('start_time', endTime.toISOString())
+        .gt('end_time', startTime.toISOString())
 
       if (busyError) {
         console.error('Error checking busy blocks:', busyError)
-        // Non-fatal
+        return NextResponse.json({error: {message: 'Calendar availability could not be checked.'}}, {status: 503})
       }
 
       if (busyBlocks && busyBlocks.length > 0) {
@@ -424,6 +432,7 @@ export async function PATCH(
       .single()
 
     if (updateError) {
+      if (updateError.code === 'PT409') return NextResponse.json({error: {message: 'A participant is already booked.'}}, {status: 409})
       console.error('Error updating focus:', updateError)
       return NextResponse.json(
         { error: { code: 'UPDATE_FAILED', message: updateError.message } },

@@ -5,16 +5,15 @@ import { parseOAuthState, encryptOAuthTokens } from '@/lib/crypto/tokens'
 import {
   exchangeCodeForTokens,
   getCalendarClient,
-  getPrimaryCalendarId,
+  isTestCalendarId,
   fetchBusyBlocks,
 } from '@/lib/google/calendar-client'
-import { registerWebhookChannel } from '@/lib/google/calendar-webhooks'
+
 
 // Redirect URLs
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-const SUCCESS_REDIRECT = `${APP_URL}/mentor/onboarding?calendar_connected=true`
 const DASHBOARD_REDIRECT = `${APP_URL}/dashboard/mentor/availability?calendar_connected=true`
-const ERROR_REDIRECT = `${APP_URL}/mentor/onboarding?calendar_error=true`
+const ERROR_REDIRECT = `${APP_URL}/dashboard/mentor/availability?calendar_error=true`
 
 /**
  * GET /api/mentor/calendar/callback
@@ -63,7 +62,7 @@ export async function GET(request: NextRequest) {
     // Parse and validate the state parameter
     const parsedState = parseOAuthState(state)
 
-    if (!parsedState) {
+    if (!parsedState || !isTestCalendarId(parsedState.calendar_id)) {
       console.error('Invalid or expired state parameter')
       return NextResponse.redirect(
         new URL(`${ERROR_REDIRECT}&error_code=invalid_state`, APP_URL)
@@ -95,9 +94,9 @@ export async function GET(request: NextRequest) {
     // Exchange authorization code for tokens
     let tokens
     try {
-      tokens = await exchangeCodeForTokens(code)
+      tokens = await exchangeCodeForTokens(code, parsedState.calendar_id)
     } catch (err) {
-      console.error('Failed to exchange code for tokens:', err)
+      console.error('Google test authorization failed')
       return NextResponse.redirect(
         new URL(`${ERROR_REDIRECT}&error_code=token_exchange_failed`, APP_URL)
       )
@@ -115,6 +114,7 @@ export async function GET(request: NextRequest) {
       .insert({
         profile_id: profile.id,
         provider: 'google',
+        calendar_id: parsedState.calendar_id,
         access_token: encryptedTokens.access_token,
         refresh_token: encryptedTokens.refresh_token,
         token_expires_at: new Date(tokens.expiry_date).toISOString(),
@@ -137,21 +137,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    let calendarId = 'primary'
-    try {
-      calendarId = await getPrimaryCalendarId(calendar)
-    } catch (err) {
-      console.warn('Failed to get primary calendar ID, using default:', err)
-    }
-
-    // Update connection with calendar ID
-    await supabase
-      .from('calendar_connections')
-      .update({
-        calendar_id: calendarId,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('profile_id', profile.id)
+    const calendarId = parsedState.calendar_id
 
     // Perform initial sync (next 14 days)
     try {
@@ -193,54 +179,10 @@ export async function GET(request: NextRequest) {
         .eq('profile_id', profile.id)
     } catch (err) {
       // Initial sync is not critical - log and continue
-      console.warn('Initial calendar sync failed:', err)
+      console.warn('Test calendar sync failed')
     }
 
-    // Register webhook for push notifications
-    try {
-      await registerWebhookChannel(profile.id, calendarId)
-    } catch (err) {
-      // Webhook registration is not critical - log and continue
-      console.warn('Webhook registration failed:', err)
-    }
-
-    // Update onboarding form_data to mark calendar as connected
-    await supabase
-      .from('mentor_onboarding_progress')
-      .update({
-        form_data: supabase.rpc('jsonb_set', {
-          target: 'form_data',
-          path: '{calendar_connected}',
-          value: 'true',
-        }),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('profile_id', profile.id)
-
-    // Also try updating via direct JSONB merge
-    const { data: onboarding } = await supabase
-      .from('mentor_onboarding_progress')
-      .select('form_data')
-      .eq('profile_id', profile.id)
-      .single()
-
-    if (onboarding) {
-      await supabase
-        .from('mentor_onboarding_progress')
-        .update({
-          form_data: {
-            ...onboarding.form_data,
-            calendar_connected: true,
-          },
-          updated_at: new Date().toISOString(),
-        })
-        .eq('profile_id', profile.id)
-    }
-
-    // Determine redirect based on whether user is already a mentor
-    const redirectUrl = profile.is_mentor ? DASHBOARD_REDIRECT : SUCCESS_REDIRECT
-
-    return NextResponse.redirect(new URL(redirectUrl, APP_URL))
+    return NextResponse.redirect(new URL(DASHBOARD_REDIRECT, APP_URL))
   } catch (error) {
     console.error('Error in GET /api/mentor/calendar/callback:', error)
     return NextResponse.redirect(

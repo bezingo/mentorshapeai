@@ -70,7 +70,7 @@ export default function MentorAvailabilityPage() {
         setCalendarState('connected')
       } else if (calResponse.status === 409) {
         setCalendarState('connected')
-      } else if (calResponse.ok && calResult?.data?.auth_url) {
+      } else if (calResponse.ok && calResult?.data?.requires_test_calendar) {
         setCalendarState('available')
       } else {
         setCalendarState('unavailable')
