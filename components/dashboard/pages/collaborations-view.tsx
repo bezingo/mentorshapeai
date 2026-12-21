@@ -18,6 +18,7 @@ export type CollaborationsState =
   | {
       kind: 'ready'
       collaborations: Collaboration[]
+      isLearner?: boolean
       isMentor: boolean
       publicHandle: string | null
       hasUniversity: boolean
@@ -66,6 +67,11 @@ export function CollaborationsView({ state }: { state: CollaborationsState }) {
   return (
     <PageShell>
       <PageHeader title={c.title} description={c.description} />
+      {state.kind === 'ready' && state.isLearner && (
+        <Link href="/dashboard/collaborations/request" className={buttonClass('primary', 'md', 'self-start')}>
+          {locale === 'ar' ? 'اطلب جلسة مجانية' : 'Request a free session'}
+        </Link>
+      )}
       <Body state={state} copy={copy} />
     </PageShell>
   )

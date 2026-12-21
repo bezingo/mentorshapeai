@@ -103,6 +103,7 @@ export function FocusBookingModal({
         from_date: fromDate,
         to_date: toDate,
         timezone: userTimezone,
+        duration: String(duration),
         profile_id: mentorProfileId,
       })
 
@@ -120,7 +121,7 @@ export function FocusBookingModal({
     } finally {
       setIsLoadingSlots(false)
     }
-  }, [startDate, endDate, mentorProfileId, userTimezone])
+  }, [startDate, endDate, mentorProfileId, userTimezone, duration])
 
   // Fetch slots when modal opens or date range changes
   useEffect(() => {
@@ -213,7 +214,7 @@ export function FocusBookingModal({
             <Label>Session Duration</Label>
             <Select
               value={duration.toString()}
-              onValueChange={(val) => setDuration(parseInt(val, 10))}
+              onValueChange={(val) => { setSelectedSlot(null); setDuration(Number(val)) }}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select duration" />

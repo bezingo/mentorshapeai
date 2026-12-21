@@ -2,6 +2,8 @@ import { NextResponse, NextRequest } from 'next/server'
 import { ensureUserAndProfile, requireAuth } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { z } from 'zod'
+import { formatInTimeZone } from 'date-fns-tz'
+import { validateBookingTiming } from '@/lib/validations/focus'
 import {
   expandAvailabilityToDateRange,
   subtractBusyBlocks,
@@ -13,6 +15,7 @@ import {
  * Query params schema for slots endpoint
  */
 const SlotsQuerySchema = z.object({
+  duration: z.enum(['30', '60']).optional(),
   from_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'from_date must be in YYYY-MM-DD format'),
   to_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'to_date must be in YYYY-MM-DD format'),
   timezone: z.string().optional(), // Target timezone for returned times
@@ -39,10 +42,11 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
     const queryParams = {
+      duration: searchParams.get('duration') ?? undefined,
       from_date: searchParams.get('from_date'),
       to_date: searchParams.get('to_date'),
-      timezone: searchParams.get('timezone'),
-      profile_id: searchParams.get('profile_id'),
+      timezone: searchParams.get('timezone') ?? undefined,
+      profile_id: searchParams.get('profile_id') ?? undefined,
     }
 
     // Validate query params
@@ -151,13 +155,19 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const duration = Number(parseResult.data.duration)
+    const viewer = duration ? await ensureUserAndProfile() : null
+    const participants = Array.from(new Set([profileId, ...(viewer?.id ? [viewer.id] : [])]))
+    // Local day boundaries may sit on either side of the requested UTC dates.
+    const windowStart = new Date(+fromDate - 86400000)
+    const windowEnd = new Date(+toDate + 86400000)
     // Fetch calendar busy blocks for the date range
     const { data: busyBlocks, error: busyError } = await serviceSupabase
       .from('calendar_busy_blocks')
       .select('id, start_time, end_time')
-      .eq('profile_id', profileId)
-      .gte('end_time', fromDate.toISOString())
-      .lte('start_time', toDate.toISOString())
+      .in('profile_id', participants)
+      .gte('end_time', windowStart.toISOString())
+      .lte('start_time', windowEnd.toISOString())
 
     if (busyError) {
       console.error('Error fetching busy blocks:', busyError)
@@ -181,8 +191,8 @@ export async function GET(request: NextRequest) {
         slot.start_time,
         slot.end_time,
         slot.timezone,
-        fromDate,
-        toDate
+        duration ? windowStart : fromDate,
+        duration ? windowEnd : toDate
       )
 
       for (const expandedSlot of expanded) {
@@ -200,8 +210,32 @@ export async function GET(request: NextRequest) {
       end_time: new Date(block.end_time),
     }))
 
-    // Subtract busy blocks from expanded slots
-    const availableSlots = subtractBusyBlocks(expandedSlots, formattedBusyBlocks)
+    let candidates = expandedSlots
+    if (duration) {
+      const booked = await serviceSupabase.from('focuses')
+        .select('scheduled_at, duration_minutes, collaborations!inner(mentor_profile_id, mentee_profile_id)')
+        .or(participants.flatMap(id => [`mentor_profile_id.eq.${id}`, `mentee_profile_id.eq.${id}`]).join(','), {referencedTable: 'collaborations'})
+        .in('status', ['scheduled','in_progress']).gte('scheduled_at', new Date(+windowStart - 86400000).toISOString())
+        .lte('scheduled_at', windowEnd.toISOString())
+      if (booked.error) return NextResponse.json({ error: {message: 'Booked times could not be checked.'} }, {status: 503})
+      for (const focus of booked.data) {
+        const start = new Date(focus.scheduled_at)
+        formattedBusyBlocks.push({start_time: start, end_time: new Date(+start + focus.duration_minutes * 60000)})
+      }
+      candidates = expandedSlots.flatMap(slot => {
+        const times: typeof expandedSlots = []
+        for (let t = +slot.start_utc; t + duration * 60000 <= +slot.end_utc; t += 30 * 60000) {
+          const start = new Date(t)
+          const end = new Date(t + duration * 60000)
+          const date = formatInTimeZone(start, targetTimezone || slot.timezone, 'yyyy-MM-dd')
+          if (date < from_date || date > to_date || !validateBookingTiming(start.toISOString()).valid) continue
+          times.push({...slot, date, start_utc: start, end_utc: end,
+            start_time: utcToTime(start, slot.timezone), end_time: utcToTime(end, slot.timezone)})
+        }
+        return times
+      })
+    }
+    const availableSlots = subtractBusyBlocks(candidates, formattedBusyBlocks)
 
     // Sort by date and time
     availableSlots.sort((a, b) => {

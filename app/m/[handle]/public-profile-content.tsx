@@ -25,7 +25,6 @@ import {
   MentorBadge,
   OffersSection,
   PublicMentorOffer,
-  RequestMentorshipModal,
 } from '@/components/mentor/profile'
 import { VerifiedBadge } from '@/components/ui/verified-badge'
 import { ShareButton } from '@/components/onelink/share-button'
@@ -313,10 +312,8 @@ function MentorProfileContent({
 }) {
   const [mentorData, setMentorData] = useState<MentorProfileData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedOffer, setSelectedOffer] = useState<PublicMentorOffer | null>(
-    null
-  )
+
+
 
   const daysSinceUpdate = getDaysSinceUpdate(profile.updated_at)
 
@@ -364,14 +361,12 @@ function MentorProfileContent({
 
   // Handle offer selection
   const handleSelectOffer = (offer: PublicMentorOffer) => {
-    setSelectedOffer(offer)
-    setIsModalOpen(true)
+    window.location.assign('/dashboard/collaborations/request?' + new URLSearchParams({mentor: profile.public_handle, offer: offer.id}))
   }
 
   // Handle request mentorship click
   const handleRequestMentorship = () => {
-    setSelectedOffer(null)
-    setIsModalOpen(true)
+    window.location.assign('/dashboard/collaborations/request?' + new URLSearchParams({mentor: profile.public_handle}))
   }
 
   const offers = mentorData?.offers || []
@@ -531,15 +526,7 @@ function MentorProfileContent({
           </div>
         )}
 
-        {/* Request Mentorship Modal */}
-        <RequestMentorshipModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          mentorName={profile.display_name || 'this mentor'}
-          mentorHandle={profile.public_handle}
-          offers={offers}
-          selectedOffer={selectedOffer}
-        />
+
       </div>
     </div>
   )

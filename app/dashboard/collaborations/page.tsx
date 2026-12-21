@@ -96,6 +96,7 @@ async function CollaborationsContent() {
       state={{
         kind: 'ready',
         collaborations,
+        isLearner: Boolean(profile.is_mentee),
         isMentor: Boolean(profile.is_mentor),
         publicHandle: profile.public_handle ?? null,
         hasUniversity: Boolean(membership),
