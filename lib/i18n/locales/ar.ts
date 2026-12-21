@@ -39,6 +39,8 @@ export const ar: Translations = {
     counselor: 'المؤسسة',
     settings: 'الإعدادات',
     profile: 'الملف الشخصي',
+    mentoring: 'الإرشاد',
+    account: 'الحساب',
     openMenu: 'فتح القائمة',
     closeMenu: 'إغلاق القائمة',
   },

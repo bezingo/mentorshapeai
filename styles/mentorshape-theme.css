@@ -48,6 +48,15 @@
   --radius-xl:   28px;
   --radius-pill: 999px;
 
+  /* The legacy shadcn layer (app/globals.css) is imported after this file and
+   * re-declares --radius-sm/md/lg/xl from its own 10px base, so `rounded-lg`
+   * renders 10px, not the 20px above. Until that layer is retired, Mentorshape
+   * surfaces use these namespaced radii: rounded-ms-sm / -md / -lg / -xl. */
+  --radius-ms-sm: 8px;
+  --radius-ms-md: 12px;
+  --radius-ms-lg: 20px;
+  --radius-ms-xl: 28px;
+
   /* ===== Typography — Mentorshape styles ==================================
    * Map design system styles to Tailwind utilities.
    * Display: tight tracking, semibold 600, for headlines.
@@ -257,16 +266,13 @@
  * Re-export brand colors as Tailwind utilities
  * --------------------------------------------------------------------------- */
 @theme inline {
-  /* Brand primitives as bg-ms-*, text-ms-*, border-ms-* utilities */
-  --color-ms-midnight:     var(--color-ms-midnight);
-  --color-ms-midnight-700: var(--color-ms-midnight-700);
-  --color-ms-sky:          var(--color-ms-sky);
-  --color-ms-lime:         var(--color-ms-lime);
-  --color-ms-blush:        var(--color-ms-blush);
-  --color-ms-ember:        var(--color-ms-ember);
-  --color-ms-mist:         var(--color-ms-mist);
+  /* Brand primitives (midnight, sky, lime, blush, ember, mist) are already
+   * utilities through the first @theme block above. Do NOT re-declare them
+   * here as var(--color-ms-x): a self-reference replaces the real value with
+   * nothing, which made bg-ms-midnight / bg-ms-ember transparent (the blank
+   * dashboard sidebar). */
 
-  /* Semantic tokens */
+  /* Semantic tokens (defined in :root / .dark, so they flip with the theme) */
   --color-ms-surface-100:  var(--color-ms-surface-100);
   --color-ms-surface-000:  var(--color-ms-surface-000);
   --color-ms-surface-200:  var(--color-ms-surface-200);

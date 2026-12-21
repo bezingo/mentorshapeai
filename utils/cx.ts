@@ -33,10 +33,32 @@ const TEXT_STYLE_SUFFIXES = TEXT_FAMILIES.flatMap((family) =>
   TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),
 );
 
+/**
+ * Mentorshape type roles from styles/mentorshape-theme.css (`text-ms-title`,
+ * `text-ms-label`, ...). Same reason as above: without this list tailwind-merge
+ * reads them as text colours and drops them next to `text-ms-ink` and friends.
+ */
+const MS_TEXT_ROLES = [
+  "ms-display-xl",
+  "ms-display-l",
+  "ms-display-m",
+  "ms-title",
+  "ms-eyebrow",
+  "ms-body-l",
+  "ms-body",
+  "ms-body-s",
+  "ms-label",
+  "ms-label-s",
+  "ms-numeral",
+  "ms-mono",
+] as const;
+
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      "font-size": [{ text: TEXT_STYLE_SUFFIXES }],
+      "font-size": [{ text: [...TEXT_STYLE_SUFFIXES, ...MS_TEXT_ROLES] }],
+      // Mentorshape radii (rounded-ms-lg ...) so they still override each other.
+      rounded: [{ rounded: ["ms-sm", "ms-md", "ms-lg", "ms-xl"] }],
     },
   },
 });

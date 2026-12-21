@@ -46,7 +46,7 @@ export default async function DashboardLayout({
         </div>
 
         {/* Mobile bottom navigation */}
-        <MobileBottomNav />
+        <MobileBottomNav roles={roles} />
       </div>
     </QueryProvider>
   )

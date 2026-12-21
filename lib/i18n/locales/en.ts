@@ -37,6 +37,8 @@ export const en = {
     counselor: 'Organisation',
     settings: 'Settings',
     profile: 'Profile',
+    mentoring: 'Mentoring',
+    account: 'Account',
     openMenu: 'Open navigation',
     closeMenu: 'Close navigation',
   },

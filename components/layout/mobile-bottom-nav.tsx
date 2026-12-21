@@ -3,14 +3,18 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  RiCalendarLine,
-  RiDashboardLine,
   RiFlagLine,
+  RiGiftLine,
   RiGroupLine,
+  RiHome5Line,
+  RiSettings3Line,
+  RiTimeLine,
   RiUserLine,
 } from '@remixicon/react'
 import { cx } from '@/utils/cx'
 import { useI18n } from '@/lib/i18n'
+
+type NavRole = 'mentor' | 'mentee' | 'counselor'
 
 type IconComponent = React.ComponentType<{ className?: string }>
 
@@ -21,86 +25,108 @@ interface NavItem {
   isCenter?: boolean
 }
 
-const mobileNavItems: NavItem[] = [
-  { titleKey: 'home', href: '/dashboard', icon: RiDashboardLine },
-  { titleKey: 'goals', href: '/dashboard/mentee/goals', icon: RiFlagLine },
-  { titleKey: 'sessions', href: '/dashboard/focuses', icon: RiCalendarLine, isCenter: true },
-  { titleKey: 'collaborations', href: '/dashboard/collaborations', icon: RiGroupLine },
-  { titleKey: 'profile', href: '/dashboard/profile', icon: RiUserLine },
-]
+const HOME: NavItem = { titleKey: 'home', href: '/dashboard', icon: RiHome5Line }
+const PEOPLE: NavItem = {
+  titleKey: 'collaborations',
+  href: '/dashboard/collaborations',
+  icon: RiGroupLine,
+  isCenter: true,
+}
+const PROFILE: NavItem = { titleKey: 'profile', href: '/dashboard/profile', icon: RiUserLine }
 
-export function MobileBottomNav() {
+/** Five slots, picked for the role. The centre slot is where requests and sessions live. */
+function itemsFor(roles: NavRole[]): NavItem[] {
+  if (roles.includes('mentor')) {
+    return [
+      HOME,
+      { titleKey: 'offers', href: '/dashboard/mentor/offers', icon: RiGiftLine },
+      PEOPLE,
+      { titleKey: 'availability', href: '/dashboard/mentor/availability', icon: RiTimeLine },
+      PROFILE,
+    ]
+  }
+  return [
+    HOME,
+    { titleKey: 'goals', href: '/dashboard/mentee/goals', icon: RiFlagLine },
+    PEOPLE,
+    { titleKey: 'settings', href: '/dashboard/settings', icon: RiSettings3Line },
+    PROFILE,
+  ]
+}
+
+interface MobileBottomNavProps {
+  roles?: NavRole[]
+}
+
+export function MobileBottomNav({ roles }: MobileBottomNavProps) {
   const pathname = usePathname()
   const { t } = useI18n()
 
+  const userRoles = roles ?? ['mentee']
+  const items = itemsFor(userRoles)
+  // Role colour: sky for mentors, lime for learners
+  const activeTint = userRoles.includes('mentor') ? 'bg-ms-sky' : 'bg-ms-lime'
+
+  const activeHref = items.reduce<string | null>((best, item) => {
+    const matches = pathname === item.href || pathname.startsWith(item.href + '/')
+    if (!matches) return best
+    if (!best || item.href.length > best.length) return item.href
+    return best
+  }, null)
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
-      {/* Glass backdrop */}
-      <div className="absolute inset-0 bg-ms-surface-000/90 backdrop-blur-md border-t border-ms-line" />
-      
-      {/* Safe area for iOS */}
-      <div className="relative flex items-center justify-around px-2 pb-safe pt-2">
-        {mobileNavItems.map((item) => {
+    <nav
+      aria-label={t.nav.dashboard}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-ms-line bg-ms-surface-000/95 backdrop-blur-md lg:hidden"
+    >
+      <ul className="grid grid-cols-5 items-end px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
+        {items.map((item) => {
           const Icon = item.icon
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+          const isActive = item.href === activeHref
           const title = t.nav[item.titleKey]
 
-          if (item.isCenter) {
-            return (
+          return (
+            <li key={item.href} className="min-w-0">
               <Link
-                key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className="relative -mt-4 flex flex-col items-center"
+                className={cx(
+                  'group flex min-w-0 flex-col items-center gap-1 rounded-ms-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-focus',
+                  item.isCenter && '-mt-5'
+                )}
               >
+                {item.isCenter ? (
+                  <span
+                    className={cx(
+                      'flex size-12 items-center justify-center rounded-full ring-4 ring-ms-surface-000 transition-colors duration-150',
+                      isActive ? cx(activeTint, 'text-ms-on-tint') : 'bg-ms-action text-ms-on-action'
+                    )}
+                  >
+                    <Icon className="size-6" aria-hidden />
+                  </span>
+                ) : (
+                  <span
+                    className={cx(
+                      'flex h-[30px] w-12 items-center justify-center rounded-full transition-colors duration-150',
+                      isActive ? cx(activeTint, 'text-ms-on-tint') : 'text-ms-ink-subtle group-hover:text-ms-ink'
+                    )}
+                  >
+                    <Icon className="size-[22px]" aria-hidden />
+                  </span>
+                )}
                 <span
                   className={cx(
-                    'flex size-14 items-center justify-center rounded-full shadow-lg transition-colors duration-150',
-                    isActive
-                      ? 'bg-ms-ember text-ms-on-ember'
-                      : 'bg-ms-action text-ms-on-action hover:bg-ms-midnight-700'
-                  )}
-                >
-                  <Icon className="size-6" aria-hidden />
-                </span>
-                <span
-                  className={cx(
-                    'mt-1 text-[11px] font-medium',
-                    isActive ? 'text-ms-ember-text' : 'text-ms-ink-muted'
+                    'whitespace-nowrap text-[11px] leading-[14px] tracking-tight',
+                    isActive ? 'font-semibold text-ms-ink' : 'font-medium text-ms-ink-subtle'
                   )}
                 >
                   {title}
                 </span>
               </Link>
-            )
-          }
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? 'page' : undefined}
-              className="flex flex-col items-center gap-1 px-3 py-2"
-            >
-              <Icon
-                className={cx(
-                  'size-6 transition-colors duration-150',
-                  isActive ? 'text-ms-ink' : 'text-ms-ink-subtle'
-                )}
-                aria-hidden
-              />
-              <span
-                className={cx(
-                  'text-[11px] font-medium transition-colors duration-150',
-                  isActive ? 'text-ms-ink' : 'text-ms-ink-subtle'
-                )}
-              >
-                {title}
-              </span>
-            </Link>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </nav>
   )
 }
