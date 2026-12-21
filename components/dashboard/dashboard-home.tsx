@@ -367,12 +367,23 @@ export function DashboardHome({ data, streakWeeks = 0 }: DashboardHomeProps) {
           <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-8">
             <section aria-labelledby="up-next-heading" className="flex flex-col gap-3">
               <SectionHeading id="up-next-heading" title={copy.upNext.title} />
-              <UpNextEmpty
+              {data.nextSession ? (
+                <article className="flex flex-col items-start gap-3 rounded-ms-lg border border-ms-line bg-ms-surface-000 p-5">
+                  <time className="text-ms-title" dateTime={data.nextSession.at}>
+                    {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(data.nextSession.at))} UTC
+                  </time>
+                  {data.nextSession.question && <p className="text-ms-body">{data.nextSession.question}</p>}
+                  <Link href={`/focuses/${data.nextSession.id}`} className={buttonClass('secondary', 'sm')}>
+                    {locale === 'ar' ? 'تفاصيل الجلسة' : 'Session details'}
+                  </Link>
+                  {data.nextSession.url?.startsWith('https://') && <a className="break-all underline" href={data.nextSession.url} target="_blank" rel="noreferrer">{data.nextSession.url}</a>}
+                </article>
+              ) : <UpNextEmpty
                 title={copy.upNext.emptyTitle}
                 body={upNextBody}
                 action={upNextAction}
                 status={upNextStatus}
-              />
+              />}
             </section>
 
             {data.isMentor && (

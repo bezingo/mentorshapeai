@@ -1,8 +1,6 @@
 /**
  * Data the dashboard home needs. Everything here comes from real rows
  * (profile, offers, availability, goals, milestones, collaborations).
- * There is no sessions table yet, so sessions and streaks have no data source:
- * the UI shows honest empty states for them instead of numbers.
  */
 
 export type SetupItemId =
@@ -66,6 +64,7 @@ export interface DashboardCollaboration {
 }
 
 export interface DashboardHomeData {
+  nextSession?: { id: string; at: string; url: string | null; question: string | null } | null
   firstName: string
   profileId: string
   isMentor: boolean

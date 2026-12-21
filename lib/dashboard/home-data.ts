@@ -57,6 +57,7 @@ export async function loadDashboardHome(
   let offers: DashboardOffer[] = []
   let availability: DashboardAvailabilitySlot[] = []
   let goal: DashboardGoal | null = null
+  let nextSession: DashboardHomeData['nextSession'] = null
   let goalCount = 0
   let collaborations: DashboardCollaboration[] = []
 
@@ -100,6 +101,17 @@ export async function loadDashboardHome(
           .limit(50)
       ),
     ])
+
+    const { data: session, error: sessionError } = await supabase.from('focuses')
+      .select('id, scheduled_at, meeting_url, collaborations!inner(mentor_profile_id, mentee_profile_id, request_message)')
+      .or(`mentor_profile_id.eq.${profile.id},mentee_profile_id.eq.${profile.id}`, {referencedTable: 'collaborations'})
+      .eq('status', 'scheduled').gte('scheduled_at', new Date().toISOString())
+      .order('scheduled_at').limit(1).maybeSingle()
+    if (sessionError) console.error('[dashboard] next session query failed:', sessionError.code)
+    if (session) {
+      const collaboration = Array.isArray(session.collaborations) ? session.collaborations[0] : session.collaborations
+      nextSession = {id: session.id, at: session.scheduled_at, url: session.meeting_url, question: collaboration?.request_message}
+    }
 
     offers = offerRows.map((row) => ({
       id: String(row.id),
@@ -219,6 +231,7 @@ export async function loadDashboardHome(
       ]
 
   return {
+    nextSession,
     firstName: options.firstName,
     profileId: profile.id,
     isMentor,
