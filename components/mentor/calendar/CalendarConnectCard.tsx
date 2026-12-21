@@ -1,15 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Calendar, Check, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { RiCalendarCheckLine, RiCalendarLine, RiCheckLine, RiLoader4Line } from '@remixicon/react'
+import { buttonClass } from '@/components/dashboard/ui'
+import { IconBadge, Panel } from '@/components/dashboard/page-kit'
+import { getPagesCopy } from '@/components/dashboard/pages-copy'
+import { useI18n } from '@/lib/i18n'
+import { cx } from '@/utils/cx'
 
 /**
  * Google Calendar icon SVG component
@@ -42,134 +39,114 @@ function GoogleCalendarIcon({ className }: { className?: string }) {
   )
 }
 
-/**
- * Benefits of connecting Google Calendar
- */
-const BENEFITS = [
-  'Automatically block times when you\'re busy',
-  'Sync your availability in real-time',
-  'Prevent double-bookings',
-]
-
 interface CalendarConnectCardProps {
   /** Whether the calendar is already connected */
   isConnected?: boolean
-  /** Callback when connection is initiated */
+  /**
+   * Whether calendar sync can be offered at all. When the service is not set
+   * up, the card says so calmly instead of showing a button that fails.
+   */
+  unavailable?: boolean
+  /** Called just before the browser leaves for Google's sign-in page */
   onConnect?: () => void
   /** Custom class name */
   className?: string
 }
 
 /**
- * CalendarConnectCard Component
- * 
- * Displays a card with Google Calendar OAuth connect button,
- * showing benefits of connecting and handling the auth flow.
+ * Optional step on the Availability page: link Google Calendar so busy times
+ * are blocked by themselves. Weekly hours work without it.
  */
 export function CalendarConnectCard({
   isConnected = false,
+  unavailable = false,
   onConnect,
   className,
 }: CalendarConnectCardProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const { locale } = useI18n()
+  const c = getPagesCopy(locale).availability.calendar
 
   const handleConnect = async () => {
     setIsLoading(true)
-    setError(null)
+    setFailed(false)
 
     try {
       const response = await fetch('/api/mentor/calendar/auth-url')
       const data = await response.json()
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to get authorization URL')
+      if (!response.ok || !data.data?.auth_url) {
+        throw new Error(data.error?.message || 'No authorization URL returned')
       }
 
-      if (data.data?.auth_url) {
-        // Call optional callback before redirect
-        onConnect?.()
-        // Redirect to Google OAuth
-        window.location.href = data.data.auth_url
-      } else {
-        throw new Error('No authorization URL returned')
-      }
+      onConnect?.()
+      // Google's own sign-in page.
+      window.location.href = data.data.auth_url
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to connect calendar')
+      console.error('Calendar: could not start the connection:', err)
+      setFailed(true)
       setIsLoading(false)
     }
   }
 
-  if (isConnected) {
+  if (isConnected || unavailable) {
     return (
-      <Card className={className}>
-        <CardContent className="flex items-center gap-3 pt-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-            <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
-          </div>
-          <div>
-            <p className="font-medium text-sm">Calendar Connected</p>
-            <p className="text-muted-foreground text-xs">
-              Your Google Calendar is synced
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <Panel as="div" className={cx('flex items-center gap-4', className)}>
+        <IconBadge icon={isConnected ? RiCalendarCheckLine : RiCalendarLine} tint={isConnected ? 'lime' : 'neutral'} size="sm" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="text-ms-label text-ms-ink">{isConnected ? c.connectedTitle : c.offTitle}</p>
+          <p className="text-ms-body-s text-ms-ink-muted">{isConnected ? c.connectedBody : c.offBody}</p>
+        </div>
+      </Panel>
     )
   }
 
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <GoogleCalendarIcon className="h-5 w-5" />
-          Connect Google Calendar
-        </CardTitle>
-        <CardDescription>
-          Sync your calendar to automatically manage your availability
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Benefits list */}
-        <ul className="space-y-2">
-          {BENEFITS.map((benefit, index) => (
-            <li key={index} className="flex items-start gap-2 text-sm">
-              <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span className="text-muted-foreground">{benefit}</span>
+    <Panel
+      as="section"
+      aria-labelledby="calendar-connect-title"
+      className={cx('flex flex-col gap-5 md:flex-row md:items-center md:justify-between', className)}
+    >
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="calendar-connect-title" className="flex items-center gap-2 text-ms-title text-ms-ink">
+            <GoogleCalendarIcon className="size-5 shrink-0" />
+            {c.title}
+          </h2>
+          <p className="text-ms-body-s text-ms-ink-muted">{c.body}</p>
+        </div>
+        <ul className="flex flex-col gap-1.5">
+          {c.benefits.map((benefit) => (
+            <li key={benefit} className="flex items-start gap-2 text-ms-body-s text-ms-ink-muted">
+              <RiCheckLine className="mt-0.5 size-4 shrink-0 text-ms-success" aria-hidden />
+              {benefit}
             </li>
           ))}
         </ul>
+      </div>
 
-        {/* Error message */}
-        {error && (
-          <p className="text-sm text-destructive">{error}</p>
-        )}
-
-        {/* Connect button */}
-        <Button
+      <div className="flex shrink-0 flex-col gap-2 md:max-w-[260px] md:items-end">
+        <button
           type="button"
           onClick={handleConnect}
           disabled={isLoading}
-          className="w-full gap-2"
+          className={buttonClass('secondary', 'md', 'w-full md:w-auto')}
         >
           {isLoading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Connecting...
-            </>
+            <RiLoader4Line className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
           ) : (
-            <>
-              <GoogleCalendarIcon className="h-4 w-4" />
-              Connect Calendar
-            </>
+            <GoogleCalendarIcon className="size-4" />
           )}
-        </Button>
-
-        {/* Privacy note */}
-        <p className="text-xs text-muted-foreground text-center">
-          We only read your busy/free status. No event details are stored.
-        </p>
-      </CardContent>
-    </Card>
+          {isLoading ? c.connecting : c.connect}
+        </button>
+        {failed ? (
+          <p role="alert" className="text-ms-body-s text-ms-danger md:text-end">
+            {c.failed}
+          </p>
+        ) : null}
+        <p className="text-ms-label-s text-ms-ink-subtle md:text-end">{c.privacy}</p>
+      </div>
+    </Panel>
   )
 }

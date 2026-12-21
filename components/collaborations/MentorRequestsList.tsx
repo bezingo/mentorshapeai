@@ -181,15 +181,19 @@ export function MentorRequestsList({ requests: initialRequests, onUpdate }: Ment
                     <CardTitle className="text-base">
                       {request.mentee_profile?.display_name || 'Unknown User'}
                     </CardTitle>
-                    <CardDescription className="flex items-center gap-1">
-                      <User className="h-3 w-3" />
-                      {request.mentee_profile?.handle ? `@${request.mentee_profile.handle}` : 'No handle'}
-                    </CardDescription>
+                    {request.mentee_profile?.handle ? (
+                      <CardDescription className="flex items-center gap-1">
+                        <User className="h-3 w-3" />
+                        {`@${request.mentee_profile.handle}`}
+                      </CardDescription>
+                    ) : null}
                   </div>
                 </div>
                 <Badge variant="secondary">
                   <Clock className="h-3 w-3 mr-1" />
-                  {formatDistanceToNow(new Date(request.created_at), { addSuffix: true })}
+                  {request.created_at
+                    ? formatDistanceToNow(new Date(request.created_at), { addSuffix: true })
+                    : null}
                 </Badge>
               </div>
             </CardHeader>

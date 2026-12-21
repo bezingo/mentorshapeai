@@ -1,14 +1,15 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { RiRefreshLine } from '@remixicon/react'
+import { buttonClass } from '@/components/dashboard/ui'
+import { LoadErrorPanel, PageHeader, PageShell, SkeletonPanels } from '@/components/dashboard/page-kit'
+import { getPagesCopy } from '@/components/dashboard/pages-copy'
+import { useI18n } from '@/lib/i18n'
 import { AvailabilityManager } from '@/components/mentor/availability/AvailabilityManager'
 import { CalendarConnectCard } from '@/components/mentor/calendar/CalendarConnectCard'
 import { CalendarConnectionStatus } from '@/components/mentor/calendar/CalendarConnectionStatus'
 import type { TimeSlot } from '@/lib/utils/availability'
-import Link from 'next/link'
 
 interface CalendarConnection {
   id: string
@@ -18,59 +19,72 @@ interface CalendarConnection {
   connected_at: string
 }
 
+/** What the calendar card can offer right now. */
+type CalendarState = 'checking' | 'available' | 'connected' | 'unavailable'
+
 export default function MentorAvailabilityPage() {
-  const router = useRouter()
+  const { locale } = useI18n()
+  const copy = getPagesCopy(locale)
+  const c = copy.availability
   const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(false)
+  const [calendarState, setCalendarState] = useState<CalendarState>('checking')
   const [slots, setSlots] = useState<TimeSlot[]>([])
   const [timezone, setTimezone] = useState<string>('')
   const [calendarConnection, setCalendarConnection] = useState<CalendarConnection | null>(null)
 
-  // Fetch availability and calendar status on mount
-  useEffect(() => {
-    async function fetchData() {
-      setIsLoading(true)
-      setError(null)
+  const loadPage = useCallback(async () => {
+    setIsLoading(true)
+    setError(false)
 
-      try {
-        // Fetch availability slots
-        const availResponse = await fetch('/api/mentor/availability')
-        const availResult = await availResponse.json()
+    try {
+      const availResponse = await fetch('/api/mentor/availability')
+      const availResult = await availResponse.json()
 
-        if (!availResponse.ok) {
-          throw new Error(availResult.error?.message || 'Failed to fetch availability')
-        }
-
-        const fetchedSlots = availResult.data || []
-        setSlots(fetchedSlots)
-
-        // Get timezone from first slot or default
-        if (fetchedSlots.length > 0 && fetchedSlots[0].timezone) {
-          setTimezone(fetchedSlots[0].timezone)
-        }
-
-        // Fetch calendar connection status
-        try {
-          const calResponse = await fetch('/api/mentor/calendar/auth-url')
-          const calResult = await calResponse.json()
-          
-          // If there's connection data in the response
-          if (calResult.data?.connection) {
-            setCalendarConnection(calResult.data.connection)
-          }
-        } catch {
-          // Calendar connection check failed, not critical
-          console.log('Calendar connection check skipped')
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load availability')
-      } finally {
-        setIsLoading(false)
+      if (!availResponse.ok) {
+        throw new Error(availResult.error?.message || 'Failed to fetch availability')
       }
+
+      const fetchedSlots = availResult.data || []
+      setSlots(fetchedSlots)
+
+      // Timezone comes from the first saved slot.
+      if (fetchedSlots.length > 0 && fetchedSlots[0].timezone) {
+        setTimezone(fetchedSlots[0].timezone)
+      }
+    } catch (err) {
+      console.error('Availability: could not load weekly hours:', err)
+      setError(true)
+      setIsLoading(false)
+      return
     }
 
-    fetchData()
+    // Calendar sync is optional. Ask whether it can be offered:
+    // a link back means yes, 409 means already connected, anything else means not set up.
+    try {
+      const calResponse = await fetch('/api/mentor/calendar/auth-url')
+      const calResult = await calResponse.json().catch(() => null)
+
+      if (calResult?.data?.connection) {
+        setCalendarConnection(calResult.data.connection)
+        setCalendarState('connected')
+      } else if (calResponse.status === 409) {
+        setCalendarState('connected')
+      } else if (calResponse.ok && calResult?.data?.auth_url) {
+        setCalendarState('available')
+      } else {
+        setCalendarState('unavailable')
+      }
+    } catch {
+      setCalendarState('unavailable')
+    }
+
+    setIsLoading(false)
   }, [])
+
+  useEffect(() => {
+    void loadPage()
+  }, [loadPage])
 
   // Save slots to the server
   const handleSaveSlots = useCallback(async (newSlots: TimeSlot[], newTimezone: string) => {
@@ -168,88 +182,57 @@ export default function MentorAvailabilityPage() {
     }
 
     setCalendarConnection(null)
+    setCalendarState('available')
   }, [])
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/dashboard/mentor">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Dashboard
-          </Link>
-        </Button>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-          <p className="text-destructive">{error}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-2"
-            onClick={() => window.location.reload()}
-          >
-            Try Again
-          </Button>
-        </div>
-      </div>
-    )
-  }
+  const isConnected = calendarState === 'connected'
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <Button asChild variant="ghost" size="sm" className="mb-2">
-            <Link href="/dashboard/mentor">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Dashboard
-            </Link>
-          </Button>
-          <h1 className="text-3xl font-bold">Availability</h1>
-          <p className="text-muted-foreground">
-            Set your weekly availability for mentees to book focus sessions.
-          </p>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader title={c.title} description={c.description} />
 
-      {/* Calendar Connection Section */}
-      <div className="max-w-md">
-        {calendarConnection ? (
-          <CalendarConnectionStatus
-            isConnected={true}
-            calendarEmail={calendarConnection.calendar_id}
-            lastSyncAt={calendarConnection.last_sync_at}
-            onDisconnect={handleDisconnect}
-            onSync={handleRefreshBusy}
-          />
-        ) : (
-          <CalendarConnectCard
-            onConnect={() => {
-              // Redirect to Google OAuth
-              window.location.href = '/api/mentor/calendar/auth-url'
-            }}
-          />
-        )}
-      </div>
+      {isLoading ? <SkeletonPanels count={2} label={c.loading} /> : null}
 
-      {/* Availability Manager */}
-      <AvailabilityManager
-        initialSlots={slots}
-        initialTimezone={timezone}
-        calendarConnected={!!calendarConnection}
-        onSaveSlots={handleSaveSlots}
-        onRefreshBusy={calendarConnection ? handleRefreshBusy : undefined}
-        showPreview={true}
-        showCalendarStatus={false}
-      />
-    </div>
+      {!isLoading && error ? (
+        <LoadErrorPanel
+          title={c.errorTitle}
+          body={c.errorBody}
+          actions={
+            <button type="button" onClick={() => void loadPage()} className={buttonClass('primary', 'md')}>
+              <RiRefreshLine className="size-4" aria-hidden />
+              {copy.common.tryAgain}
+            </button>
+          }
+        />
+      ) : null}
+
+      {!isLoading && !error ? (
+        <>
+          {/* Weekly hours come first: they are what this page is for. */}
+          <AvailabilityManager
+            initialSlots={slots}
+            initialTimezone={timezone}
+            calendarConnected={isConnected}
+            onSaveSlots={handleSaveSlots}
+            onRefreshBusy={isConnected ? handleRefreshBusy : undefined}
+            showPreview={true}
+            showCalendarStatus={false}
+          />
+
+          {/* Calendar sync is optional, so it sits after the hours. */}
+          {calendarConnection ? (
+            <CalendarConnectionStatus
+              isConnected={true}
+              calendarEmail={calendarConnection.calendar_id}
+              lastSyncAt={calendarConnection.last_sync_at}
+              onDisconnect={handleDisconnect}
+              onSync={handleRefreshBusy}
+            />
+          ) : (
+            <CalendarConnectCard isConnected={isConnected} unavailable={calendarState === 'unavailable'} />
+          )}
+        </>
+      ) : null}
+    </PageShell>
   )
 }

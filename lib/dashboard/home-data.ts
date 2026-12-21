@@ -198,7 +198,7 @@ export async function loadDashboardHome(
   const topicsDetail = hasTopics ? topics.slice(0, 3).join(', ') : undefined
   const hasOffers = offers.length > 0
   const hasGoals = goalCount > 0
-  const oneLinkHref = publicHandle ? `/m/${publicHandle}` : '/dashboard/profile'
+  const oneLinkHref = publicHandle ? `/m/${publicHandle}` : '/dashboard/profile#onelink'
 
   const setupItems: SetupItem[] = isMentor
     ? [
@@ -206,14 +206,14 @@ export async function loadDashboardHome(
         { id: 'topics', href: '/dashboard/mentor/profile', done: hasTopics, detail: topicsDetail },
         { id: 'first-offer', href: '/dashboard/mentor/offers', done: hasOffers },
         { id: 'calendar', href: '/dashboard/mentor/availability', done: availability.length > 0 },
-        { id: 'university', href: '/dashboard/org', done: options.hasOrg, detail: options.orgName ?? undefined },
+        { id: 'university', href: '/dashboard/settings/university', done: options.hasOrg, detail: options.orgName ?? undefined },
         { id: 'share-onelink', href: oneLinkHref, done: Boolean(publicHandle) && hasOffers },
       ]
     : [
         { id: 'photo-headline', href: '/dashboard/profile', done: hasPhotoOrHeadline },
         { id: 'first-goal', href: '/dashboard/mentee/goals/new', done: hasGoals },
         { id: 'topics', href: '/dashboard/profile', done: hasTopics, detail: topicsDetail },
-        { id: 'university', href: '/dashboard/org', done: options.hasOrg, detail: options.orgName ?? undefined },
+        { id: 'university', href: '/dashboard/settings/university', done: options.hasOrg, detail: options.orgName ?? undefined },
         { id: 'first-request', href: '/dashboard/collaborations', done: collaborations.length > 0 },
         { id: 'share-onelink', href: oneLinkHref, done: Boolean(publicHandle) && hasGoals },
       ]

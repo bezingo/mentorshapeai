@@ -261,7 +261,7 @@ export function MentorFieldsSection({
           <span>Timezone</span>
         </div>
         {timezone ? (
-          <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+          <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium bg-ms-surface-200 text-ms-ink">
             {formatTimezone(timezone)}
           </span>
         ) : (
@@ -275,7 +275,7 @@ export function MentorFieldsSection({
           <Calendar className="h-4 w-4" />
           <span>Years of Experience</span>
         </div>
-        {yearsOfExperience !== null ? (
+        {yearsOfExperience != null ? (
           <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
             {yearsOfExperience} {yearsOfExperience === 1 ? 'year' : 'years'}
           </span>

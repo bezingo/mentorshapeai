@@ -47,7 +47,8 @@ export interface Collaboration {
   status: CollaborationStatus
   request_message: string | null
   response_message: string | null
-  created_at: string
+  /** Missing on older databases that do not record it yet. */
+  created_at: string | null
   started_at: string | null
   completed_at: string | null
   cancelled_at: string | null
@@ -194,7 +195,7 @@ export function CollaborationCard({
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
           <span className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
-            {formatDistanceToNow(new Date(created_at), { addSuffix: true })}
+            {created_at ? formatDistanceToNow(new Date(created_at), { addSuffix: true }) : null}
           </span>
           <span
             className={cn(

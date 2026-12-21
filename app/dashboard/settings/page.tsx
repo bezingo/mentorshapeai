@@ -1,64 +1,86 @@
-import Link from 'next/link'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Settings as SettingsIcon, User, Bell, CreditCard } from 'lucide-react'
+import { requireAuth, getCurrentProfile } from '@/lib/auth-helpers'
+import { getOrgMembership } from '@/lib/auth/org-access'
+import { createServiceClient } from '@/lib/supabase/service'
+import { SettingsView, type SettingsSummary } from '@/components/dashboard/pages/settings-view'
 
-export default function SettingsPage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">
-          Manage your account settings and preferences.
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link href="/dashboard/settings/profile">
-          <Card className="p-6 hover:bg-muted/50 transition-colors cursor-pointer">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-primary/10">
-                <User className="h-6 w-6 text-primary" />
-              </div>
-              <div className="flex-1">
-                <h2 className="text-lg font-semibold">Profile</h2>
-                <p className="text-sm text-muted-foreground">
-                  Manage your profile information and import data
-                </p>
-              </div>
-            </div>
-          </Card>
-        </Link>
-
-        <Card className="p-6 opacity-50">
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-muted">
-              <Bell className="h-6 w-6" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-lg font-semibold">Notifications</h2>
-              <p className="text-sm text-muted-foreground">
-                Coming soon...
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 opacity-50">
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-muted">
-              <CreditCard className="h-6 w-6" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-lg font-semibold">Billing</h2>
-              <p className="text-sm text-muted-foreground">
-                Coming soon...
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
-    </div>
-  )
+export const metadata = {
+  title: 'Settings | Mentorshape',
 }
 
+type Row = Record<string, unknown>
+
+/** Rows for one settings line, or an empty list when that table cannot be read. */
+async function rows(label: string, query: PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[]> {
+  try {
+    const { data, error } = await query
+    if (error) {
+      console.error(`[settings] ${label} query failed:`, error)
+      return []
+    }
+    return Array.isArray(data) ? (data as Row[]) : []
+  } catch (error) {
+    console.error(`[settings] ${label} query threw:`, error)
+    return []
+  }
+}
+
+/** Minutes between two "HH:MM[:SS]" times on the same day. */
+function minutesBetween(start: unknown, end: unknown): number {
+  const toMinutes = (value: unknown) => {
+    if (typeof value !== 'string') return null
+    const [hours, minutes] = value.split(':').map(Number)
+    return Number.isFinite(hours) && Number.isFinite(minutes) ? hours * 60 + minutes : null
+  }
+  const from = toMinutes(start)
+  const to = toMinutes(end)
+  return from !== null && to !== null && to > from ? to - from : 0
+}
+
+export default async function SettingsPage() {
+  await requireAuth()
+  const profile = await getCurrentProfile()
+
+  const isMentor = Boolean(profile?.is_mentor)
+  const isLearner = Boolean(profile?.is_mentee) || !isMentor
+
+  const summary: SettingsSummary = {
+    displayName: profile?.display_name ?? null,
+    publicHandle: profile?.public_handle ?? null,
+    universityName: null,
+    isMentor,
+    isLearner,
+    offersActive: 0,
+    offersTotal: 0,
+    weeklyHours: 0,
+    topicCount: Array.isArray(profile?.expertise_areas) ? profile.expertise_areas.length : 0,
+    goalCount: 0,
+  }
+
+  if (profile) {
+    const supabase = createServiceClient()
+    const [membership, offerRows, availabilityRows, goalRows] = await Promise.all([
+      getOrgMembership(profile.id).catch(() => null),
+      isMentor
+        ? rows('offers', supabase.from('mentor_offers').select('id, is_active').eq('mentor_profile_id', profile.id))
+        : Promise.resolve([]),
+      isMentor
+        ? rows(
+            'availability',
+            supabase.from('mentor_availability').select('start_time, end_time, is_active').eq('profile_id', profile.id)
+          )
+        : Promise.resolve([]),
+      isLearner ? rows('goals', supabase.from('goals').select('id').eq('profile_id', profile.id)) : Promise.resolve([]),
+    ])
+
+    summary.universityName = membership?.org?.name ?? null
+    summary.offersTotal = offerRows.length
+    summary.offersActive = offerRows.filter((row) => row.is_active !== false).length
+    const minutes = availabilityRows
+      .filter((row) => row.is_active !== false)
+      .reduce((total, row) => total + minutesBetween(row.start_time, row.end_time), 0)
+    summary.weeklyHours = Math.round((minutes / 60) * 10) / 10
+    summary.goalCount = goalRows.length
+  }
+
+  return <SettingsView summary={summary} />
+}

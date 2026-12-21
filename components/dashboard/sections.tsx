@@ -307,7 +307,7 @@ export function OneLinkCard({
           </h2>
           <p className="mt-1 text-ms-body">{copy.oneLink.claimBody}</p>
         </div>
-        <Link href="/dashboard/profile" className={buttonClass('onTint', 'sm')}>
+        <Link href="/dashboard/profile#onelink" className={buttonClass('onTint', 'sm')}>
           {copy.oneLink.claimCta}
         </Link>
       </section>

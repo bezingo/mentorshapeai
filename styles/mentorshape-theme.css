@@ -263,6 +263,101 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * Signed-in app scope
+ *
+ * The dashboard layout carries `data-ms-app`. Pages inside it still use older
+ * shadcn and BoardUI pieces whose "primary" and "accent" are violet. Rather
+ * than restyle every form, this block points those older names at Mentorshape
+ * tokens, so buttons, links, rings and borders follow the brand in one place.
+ *
+ * It sits on <body> (not on the layout element) so dialogs, menus and popovers
+ * that render outside the layout are covered too. The landing page, sign-in
+ * and onboarding do not carry the marker and keep their own look.
+ * --------------------------------------------------------------------------- */
+body:has([data-ms-app]) {
+  /* shadcn names */
+  --background:           var(--color-ms-surface-100);
+  --foreground:           var(--color-ms-ink);
+  --card:                 var(--color-ms-surface-000);
+  --card-foreground:      var(--color-ms-ink);
+  --popover:              var(--color-ms-surface-000);
+  --popover-foreground:   var(--color-ms-ink);
+  --primary:              var(--color-ms-action);
+  --primary-foreground:   var(--color-ms-on-action);
+  --secondary:            var(--color-ms-surface-200);
+  --secondary-foreground: var(--color-ms-ink);
+  --muted:                var(--color-ms-surface-100);
+  --muted-foreground:     var(--color-ms-ink-muted);
+  --accent:               var(--color-ms-surface-200);
+  --accent-foreground:    var(--color-ms-ink);
+  --destructive:          var(--color-ms-danger);
+  --border:               var(--color-ms-line);
+  --input:                var(--color-ms-line-strong);
+  --ring:                 var(--color-ms-focus);
+
+  /* BoardUI accent ramp: violet becomes midnight */
+  --color-accent-50:  #f3f3fa;
+  --color-accent-100: #e8e8f3;
+  --color-accent-200: #dcdbea;
+  --color-accent-300: #b9b7d9;
+  --color-accent-400: #7f7ca8;
+  --color-accent-500: #2a2470;
+  --color-accent-600: #1a1550;
+  --color-accent-700: #151142;
+  --color-accent-800: #100c3a;
+  --color-accent-900: #0c0930;
+  --color-accent-950: #080624;
+
+  color: var(--color-ms-ink);
+}
+
+/* Older cards take the brand's card corner. Their header strip has no fill of
+ * its own, so it carries no corner; the card clips its content instead. */
+body:has([data-ms-app]) [data-slot='card'] {
+  border-radius: var(--radius-ms-lg);
+}
+body:has([data-ms-app]) [data-slot='card-header'] {
+  border-radius: 0;
+}
+
+/* Older form fields and outline buttons were tinted with the border colour,
+ * which reads as "disabled". They sit on the card surface instead and keep
+ * their border, so an empty field looks ready to type in. */
+body:has([data-ms-app]) :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='button'][data-variant='outline']) {
+  background-color: var(--color-ms-surface-000);
+}
+body:has([data-ms-app]) [data-slot='button'][data-variant='outline'] {
+  border-color: var(--color-ms-line-strong);
+}
+body:has([data-ms-app]) [data-slot='button'][data-variant='outline']:hover {
+  background-color: var(--color-ms-surface-200);
+}
+
+/* On phones the bottom bar is fixed over the page. Keep a keyboard-focused
+   control clear of it when the browser scrolls it into view. */
+@media (max-width: 1023.98px) {
+  html:has([data-ms-app]) {
+    scroll-padding-bottom: 7rem;
+  }
+}
+
+/* On the dark ground the ramp runs the other way: light stops carry text and
+ * small fills, so links and selected states stay readable on midnight. */
+.dark body:has([data-ms-app]) {
+  --color-accent-50:  #100c3a;
+  --color-accent-100: #1f1a5c;
+  --color-accent-200: #2a2470;
+  --color-accent-300: #332d7a;
+  --color-accent-400: #7d78c4;
+  --color-accent-500: #5a54c4;
+  --color-accent-600: #4a44b0;
+  --color-accent-700: #b9b7d9;
+  --color-accent-800: #dcdbea;
+  --color-accent-900: #e8e8f3;
+  --color-accent-950: #f3f3fa;
+}
+
+/* ---------------------------------------------------------------------------
  * Re-export brand colors as Tailwind utilities
  * --------------------------------------------------------------------------- */
 @theme inline {

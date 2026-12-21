@@ -269,7 +269,7 @@ export function AvailabilityManager({
       </div>
 
       {/* Main Content - Grid and Preview side by side on larger screens */}
-      <div className={cn('grid gap-6', showPreview && 'lg:grid-cols-[1fr,400px]')}>
+      <div className={cn('grid gap-6', showPreview && 'xl:grid-cols-[minmax(0,1fr)_380px]')}>
         {/* Weekly Schedule Grid */}
         <div className="space-y-2">
           <Label className="flex items-center gap-2">
@@ -307,7 +307,7 @@ export function AvailabilityManager({
 
       {/* Unsaved Changes Indicator */}
       {hasChanges && (
-        <div className="fixed bottom-4 right-4 z-50">
+        <div className="fixed bottom-24 end-4 z-50 lg:bottom-4">
           <div className="flex items-center gap-2 rounded-lg bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-700 px-4 py-2 text-sm text-amber-800 dark:text-amber-200 shadow-lg">
             <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
             You have unsaved changes

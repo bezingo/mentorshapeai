@@ -1,7 +1,6 @@
 'use client'
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ProfileNavSidebar } from '@/components/profile/profile-nav-sidebar'
 import { AvatarUploadSection } from '@/components/profile/avatar-upload-section'
 import { PersonalInfoSection } from '@/components/profile/personal-info-section'
 import { LocationSection } from '@/components/profile/location-section'
@@ -14,7 +13,11 @@ import { SkillsSection } from '@/components/profile/skills-section'
 import { ProfileImportSection } from '@/components/profile/profile-import-section'
 import { MentorFieldsSection } from '@/components/profile/mentor-fields-section'
 import { PublicHandleSection } from '@/components/profile/public-handle-section'
-import { AgentThinking } from '@/components/application/agent-thinking/agent-thinking'
+import { RiRefreshLine, RiUserLine } from '@remixicon/react'
+import { buttonClass } from '@/components/dashboard/ui'
+import { EmptyPanel, LoadErrorPanel, PageHeader, PageShell, Panel, SkeletonPanels } from '@/components/dashboard/page-kit'
+import { getPagesCopy } from '@/components/dashboard/pages-copy'
+import { useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/auth-client'
 import type { WorkExperience } from '@/components/profile/work-history-section'
 import type { Education } from '@/components/profile/education-section'
@@ -223,6 +226,9 @@ async function deleteSkill(id: string): Promise<void> {
 
 export default function ProfileEditPage() {
   const { data: session } = useSession()
+  const { locale } = useI18n()
+  const copy = getPagesCopy(locale)
+  const c = copy.profile
   const queryClient = useQueryClient()
 
   // Fetch profile data
@@ -230,6 +236,7 @@ export default function ProfileEditPage() {
     data: profile,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['profile'],
     queryFn: fetchProfile,
@@ -434,49 +441,54 @@ export default function ProfileEditPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <AgentThinking variant="spin" label="Loading your profile" />
-      </div>
+      <PageShell>
+        <PageHeader title={c.title} description={c.description} />
+        <SkeletonPanels count={3} label={c.loading} />
+      </PageShell>
     )
   }
 
   if (error) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <p className="text-body-regular text-status-rose-text">
-          Failed to load profile. Please try again.
-        </p>
-      </div>
+      <PageShell>
+        <PageHeader title={c.title} description={c.description} />
+        <LoadErrorPanel
+          title={c.errorTitle}
+          body={c.errorBody}
+          actions={
+            <button type="button" onClick={() => void refetch()} className={buttonClass('primary', 'md')}>
+              <RiRefreshLine className="size-4" aria-hidden />
+              {copy.common.tryAgain}
+            </button>
+          }
+        />
+      </PageShell>
     )
   }
 
   if (!profile) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <p className="text-body-regular text-text-secondary">Profile not found.</p>
-      </div>
+      <PageShell>
+        <PageHeader title={c.title} description={c.description} />
+        <EmptyPanel icon={RiUserLine} title={c.notFoundTitle} body={c.notFoundBody} />
+      </PageShell>
     )
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr_300px]">
-      {/* Left: Navigation Sidebar (renders its own mobile drawer + toggle) */}
-      <div>
-        <ProfileNavSidebar />
-      </div>
+    <PageShell>
+      <PageHeader title={c.title} description={c.description} />
 
-      {/* Center: Main Content */}
-      <div className="space-y-6">
-        {/* Page Title */}
-        <h1 className="text-title-1-medium text-text-primary">Edit Profile</h1>
-
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {/* Main column: one card per part of the profile, each saved on its own */}
+      <div className="flex min-w-0 flex-col gap-6">
         {/* Import Section */}
         <ProfileImportSection onImportSuccess={handleImportSuccess} />
 
         {/* Avatar Section */}
-        <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 shadow-xs">
+        <Panel as="div">
           <AvatarUploadSection avatarUrl={profile.avatar_url} onUpload={handleAvatarUpload} />
-        </div>
+        </Panel>
 
         {/* Personal Info Section */}
         <PersonalInfoSection
@@ -512,10 +524,10 @@ export default function ProfileEditPage() {
         <BioSection bio={profile.bio} onSave={handleBioSave} />
 
         {/* Public Handle Section */}
-        <PublicHandleSection
-          handle={profile.public_handle}
-          onSave={handlePublicHandleSave}
-        />
+        {/* Home and Settings link straight here with #onelink */}
+        <div id="onelink" className="scroll-mt-24">
+          <PublicHandleSection handle={profile.public_handle} onSave={handlePublicHandleSave} />
+        </div>
 
         {/* Mentor Fields Section - Only visible when is_mentor=true */}
         {profile.is_mentor && (
@@ -559,9 +571,10 @@ export default function ProfileEditPage() {
         />
       </div>
 
-      {/* Right: Profile Completion Widget */}
-      <div className="order-first lg:order-last">
+      {/* Side: what is still missing. Sits above the form on phones. */}
+      <div className="order-first lg:sticky lg:top-6 lg:order-last">
         <ProfileCompletionWidget
+          title={c.completion}
           completionPercentage={profile.completion_percentage}
           profile={{
             avatar_url: profile.avatar_url,
@@ -584,6 +597,7 @@ export default function ProfileEditPage() {
           skillsCount={profile.skills?.length || 0}
         />
       </div>
-    </div>
+      </div>
+    </PageShell>
   )
 }

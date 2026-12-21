@@ -1,10 +1,17 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
-import { Plus, Package, Info, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { RiAddLine, RiInformationLine, RiPriceTag3Line, RiRefreshLine } from '@remixicon/react'
+import { buttonClass } from '@/components/dashboard/ui'
+import {
+  EmptyPanel,
+  LoadErrorPanel,
+  PageHeader,
+  PageShell,
+  SkeletonPanels,
+} from '@/components/dashboard/page-kit'
+import { getPagesCopy } from '@/components/dashboard/pages-copy'
+import { useI18n } from '@/lib/i18n'
 import { OfferCard, type MentorOffer } from './OfferCard'
 import { OfferModal } from './OfferModal'
 import { PaymentRequiredBanner } from './PaymentRequiredBanner'
@@ -23,8 +30,9 @@ interface OffersListProps {
 }
 
 /**
- * List container for mentor offers with add button, reordering via up/down buttons,
- * and payment required banner for paid offers.
+ * The Offers page: title, the "Add offer" action, and the mentor's offers with
+ * reordering. A list that could not be loaded says so and offers a retry; it
+ * never shows "no offers yet" for an account whose offers simply failed to load.
  */
 export function OffersList({
   initialOffers = [],
@@ -37,8 +45,14 @@ export function OffersList({
   const [offers, setOffers] = useState<MentorOffer[]>(initialOffers)
   const [isLoading, setIsLoading] = useState(fetchOnMount && initialOffers.length === 0)
   const [isSaving, setIsSaving] = useState(false)
+  /** A change (save, delete, reorder) that did not go through. */
   const [error, setError] = useState<string | null>(null)
-  
+  /** The list itself could not be loaded. */
+  const [loadFailed, setLoadFailed] = useState(false)
+  const { locale } = useI18n()
+  const copy = getPagesCopy(locale)
+  const c = copy.offers
+
   // Modal state
   const [modalOpen, setModalOpen] = useState(false)
   const [editingOffer, setEditingOffer] = useState<MentorOffer | null>(null)
@@ -47,23 +61,11 @@ export function OffersList({
   // This flag is kept for backward compatibility but should always be false.
   const hasPaymentRequiredOffers = false
 
-  // Fetch offers on mount
-  useEffect(() => {
-    if (fetchOnMount && initialOffers.length === 0) {
-      fetchOffers()
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Sync with parent when offers change
-  useEffect(() => {
-    onOffersChange?.(offers)
-  }, [offers, onOffersChange])
-
   // Fetch offers from API
   const fetchOffers = useCallback(async () => {
     setIsLoading(true)
     setError(null)
+    setLoadFailed(false)
 
     try {
       const response = await fetch('/api/mentor/offers')
@@ -75,11 +77,26 @@ export function OffersList({
 
       setOffers(result.data || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch offers')
+      console.error('Offers: could not load the list:', err)
+      setLoadFailed(true)
     } finally {
       setIsLoading(false)
     }
   }, [])
+
+  // Fetch offers on mount
+  useEffect(() => {
+    if (fetchOnMount && initialOffers.length === 0) {
+      void fetchOffers()
+    }
+    // Runs once: the list is loaded when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Sync with parent when offers change
+  useEffect(() => {
+    onOffersChange?.(offers)
+  }, [offers, onOffersChange])
 
   // Create a new offer
   const handleCreate = useCallback(
@@ -232,9 +249,9 @@ export function OffersList({
     } catch (err) {
       // Revert on error
       setOffers(offers)
-      setError('Failed to reorder offers')
+      setError(c.actionFailed)
     }
-  }, [offers])
+  }, [offers, c.actionFailed])
 
   // Move offer down in sort order
   const handleMoveDown = useCallback(async (offerId: string) => {
@@ -269,9 +286,9 @@ export function OffersList({
     } catch (err) {
       // Revert on error
       setOffers(offers)
-      setError('Failed to reorder offers')
+      setError(c.actionFailed)
     }
-  }, [offers])
+  }, [offers, c.actionFailed])
 
   // Open modal for editing
   const handleEdit = useCallback((offer: MentorOffer) => {
@@ -293,70 +310,70 @@ export function OffersList({
     }
   }, [isSaving])
 
+  const showList = !isLoading && !loadFailed && offers.length > 0
+  const showEmpty = !isLoading && !loadFailed && offers.length === 0
+
   return (
-    <div className={cn('space-y-6', className)}>
-      {/* Header with Add Button */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Mentorship Offerings</h2>
-          <p className="text-sm text-muted-foreground">
-            Define collaboration offerings for mentees
-          </p>
-        </div>
-        <Button type="button" onClick={handleAddNew}>
-          <Plus className="h-4 w-4 mr-1.5" />
-          Add Offer
-        </Button>
-      </div>
+    <PageShell className={className}>
+      <PageHeader
+        title={c.title}
+        description={c.description}
+        actions={
+          showList ? (
+            <button type="button" onClick={handleAddNew} className={buttonClass('accent', 'md')}>
+              <RiAddLine className="size-4" aria-hidden />
+              {c.add}
+            </button>
+          ) : null
+        }
+      />
 
-      {/* Payment Required Banner */}
-      {hasPaymentRequiredOffers && (
-        <PaymentRequiredBanner onSetupPayments={onSetupPayments} />
-      )}
+      {hasPaymentRequiredOffers && <PaymentRequiredBanner onSetupPayments={onSetupPayments} />}
 
-      {/* Error Message */}
-      {error && (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+      {error ? (
+        <p role="alert" className="rounded-ms-md bg-ms-surface-200 px-4 py-3 text-ms-body-s text-ms-danger">
           {error}
-        </div>
-      )}
+        </p>
+      ) : null}
 
-      {/* Loading State */}
-      {isLoading && (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      )}
+      {isLoading ? <SkeletonPanels count={2} label={c.loading} /> : null}
 
-      {/* Empty State */}
-      {!isLoading && offers.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <div className="flex items-center justify-center h-12 w-12 rounded-full bg-muted mb-4">
-              <Package className="h-6 w-6 text-muted-foreground" />
-            </div>
-            <CardTitle className="text-base mb-1">No offers yet</CardTitle>
-            <CardDescription className="text-center max-w-sm mb-4">
-              Create your first consultation offering to let mentees know what you can help them with.
-            </CardDescription>
-            <Button type="button" onClick={handleAddNew}>
-              <Plus className="h-4 w-4 mr-1.5" />
-              Create Your First Offer
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      {!isLoading && loadFailed ? (
+        <LoadErrorPanel
+          title={c.errorTitle}
+          body={c.errorBody}
+          actions={
+            <button type="button" onClick={() => void fetchOffers()} className={buttonClass('primary', 'md')}>
+              <RiRefreshLine className="size-4" aria-hidden />
+              {copy.common.tryAgain}
+            </button>
+          }
+        />
+      ) : null}
 
-      {/* Offers List */}
-      {!isLoading && offers.length > 0 && (
-        <div className="space-y-3">
-          {/* Info Note */}
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 text-sm">
-            <Info className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-            <div className="text-muted-foreground">
-              Use the arrows to reorder offers. The order shown here is how they appear on your public profile.
-            </div>
-          </div>
+      {showEmpty ? (
+        <EmptyPanel
+          icon={RiPriceTag3Line}
+          tint="sky"
+          title={c.emptyTitle}
+          body={c.emptyBody}
+          actions={
+            <button type="button" onClick={handleAddNew} className={buttonClass('accent', 'md')}>
+              <RiAddLine className="size-4" aria-hidden />
+              {c.emptyCta}
+            </button>
+          }
+        />
+      ) : null}
+
+      {showList ? (
+        <div className="flex flex-col gap-3">
+          {offers.length > 1 ? (
+            <p className="flex items-start gap-2 text-ms-body-s text-ms-ink-muted">
+              <RiInformationLine className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {c.reorderNote}
+            </p>
+          ) : null}
 
           {offers.map((offer, index) => (
             <OfferCard
@@ -372,9 +389,8 @@ export function OffersList({
             />
           ))}
         </div>
-      )}
+      ) : null}
 
-      {/* Create/Edit Modal */}
       <OfferModal
         isOpen={modalOpen}
         onClose={handleCloseModal}
@@ -382,6 +398,6 @@ export function OffersList({
         offer={editingOffer}
         isSaving={isSaving}
       />
-    </div>
+    </PageShell>
   )
 }

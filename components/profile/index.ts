@@ -1,5 +1,4 @@
 export { ProfileSection } from './profile-section'
-export { ProfileNavSidebar } from './profile-nav-sidebar'
 export { AvatarUploadSection } from './avatar-upload-section'
 export { PersonalInfoSection } from './personal-info-section'
 export { LocationSection } from './location-section'

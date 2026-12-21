@@ -31,6 +31,8 @@ interface NavItem {
   href: string
   icon: IconComponent
   roles?: NavRole[]
+  /** Other paths that belong to this entry, so it stays highlighted there. */
+  alsoMatches?: string[]
 }
 
 interface NavSection {
@@ -50,7 +52,13 @@ const navSections: NavSection[] = [
       { titleKey: 'home', href: '/dashboard', icon: RiHome5Line },
       { titleKey: 'myGoals', href: '/dashboard/mentee/goals', icon: RiFlagLine, roles: ['mentee'] },
       { titleKey: 'collaborations', href: '/dashboard/collaborations', icon: RiGroupLine },
-      { titleKey: 'counselor', href: '/dashboard/counselor', icon: RiGraduationCapLine, roles: ['counselor'] },
+      {
+        titleKey: 'counselor',
+        href: '/dashboard/counselor',
+        icon: RiGraduationCapLine,
+        roles: ['counselor'],
+        alsoMatches: ['/dashboard/org'],
+      },
     ],
   },
   {
@@ -63,11 +71,36 @@ const navSections: NavSection[] = [
   {
     labelKey: 'account',
     items: [
-      { titleKey: 'profile', href: '/dashboard/profile', icon: RiUserLine },
+      {
+        titleKey: 'profile',
+        href: '/dashboard/profile',
+        icon: RiUserLine,
+        alsoMatches: ['/dashboard/mentor/profile'],
+      },
       { titleKey: 'settings', href: '/dashboard/settings', icon: RiSettings3Line },
     ],
   },
 ]
+
+/**
+ * The entry whose path (or one of its extra paths) is the longest match for the
+ * current page. Shared with the phone menu so both highlight the same place.
+ */
+export function activeNavHref(
+  pathname: string,
+  items: { href: string; alsoMatches?: string[] }[]
+): string | null {
+  let best: { href: string; length: number } | null = null
+  for (const item of items) {
+    for (const prefix of [item.href, ...(item.alsoMatches ?? [])]) {
+      const matches = pathname === prefix || pathname.startsWith(prefix + '/')
+      if (matches && (!best || prefix.length > best.length)) {
+        best = { href: item.href, length: prefix.length }
+      }
+    }
+  }
+  return best?.href ?? null
+}
 
 const ACTIVE_PILL_SPRING = { type: 'spring', stiffness: 520, damping: 42, mass: 0.7 } as const
 
@@ -90,14 +123,10 @@ export function DashboardSidebar({ roles }: DashboardSidebarProps) {
     }))
     .filter((section) => section.items.length > 0)
 
-  const activeHref = visibleSections
-    .flatMap((section) => section.items)
-    .reduce<string | null>((best, item) => {
-      const matches = pathname === item.href || pathname.startsWith(item.href + '/')
-      if (!matches) return best
-      if (!best || item.href.length > best.length) return item.href
-      return best
-    }, null)
+  const activeHref = activeNavHref(
+    pathname,
+    visibleSections.flatMap((section) => section.items)
+  )
 
   return (
     <>

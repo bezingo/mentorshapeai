@@ -70,13 +70,13 @@ export async function GET(request: NextRequest) {
           id,
           display_name,
           avatar_url,
-          handle
+          handle:public_handle
         ),
         mentee_profile:profiles!collaborations_mentee_profile_id_fkey(
           id,
           display_name,
           avatar_url,
-          handle
+          handle:public_handle
         ),
         offer:mentor_offers!collaborations_offer_id_fkey(
           id,
@@ -351,13 +351,13 @@ export async function POST(request: NextRequest) {
           id,
           display_name,
           avatar_url,
-          handle
+          handle:public_handle
         ),
         mentee_profile:profiles!collaborations_mentee_profile_id_fkey(
           id,
           display_name,
           avatar_url,
-          handle
+          handle:public_handle
         ),
         offer:mentor_offers!collaborations_offer_id_fkey(
           id,

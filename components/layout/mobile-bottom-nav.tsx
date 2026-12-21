@@ -13,6 +13,7 @@ import {
 } from '@remixicon/react'
 import { cx } from '@/utils/cx'
 import { useI18n } from '@/lib/i18n'
+import { activeNavHref } from '@/components/layout/dashboard-sidebar'
 
 type NavRole = 'mentor' | 'mentee' | 'counselor'
 
@@ -23,6 +24,7 @@ interface NavItem {
   href: string
   icon: IconComponent
   isCenter?: boolean
+  alsoMatches?: string[]
 }
 
 const HOME: NavItem = { titleKey: 'home', href: '/dashboard', icon: RiHome5Line }
@@ -32,7 +34,12 @@ const PEOPLE: NavItem = {
   icon: RiGroupLine,
   isCenter: true,
 }
-const PROFILE: NavItem = { titleKey: 'profile', href: '/dashboard/profile', icon: RiUserLine }
+const PROFILE: NavItem = {
+  titleKey: 'profile',
+  href: '/dashboard/profile',
+  icon: RiUserLine,
+  alsoMatches: ['/dashboard/mentor/profile'],
+}
 
 /** Five slots, picked for the role. The centre slot is where requests and sessions live. */
 function itemsFor(roles: NavRole[]): NavItem[] {
@@ -42,7 +49,8 @@ function itemsFor(roles: NavRole[]): NavItem[] {
       { titleKey: 'offers', href: '/dashboard/mentor/offers', icon: RiGiftLine },
       PEOPLE,
       { titleKey: 'availability', href: '/dashboard/mentor/availability', icon: RiTimeLine },
-      PROFILE,
+      // Mentors have no Settings slot here, so Settings lights up Profile
+      { ...PROFILE, alsoMatches: [...(PROFILE.alsoMatches ?? []), '/dashboard/settings'] },
     ]
   }
   return [
@@ -67,12 +75,7 @@ export function MobileBottomNav({ roles }: MobileBottomNavProps) {
   // Role colour: sky for mentors, lime for learners
   const activeTint = userRoles.includes('mentor') ? 'bg-ms-sky' : 'bg-ms-lime'
 
-  const activeHref = items.reduce<string | null>((best, item) => {
-    const matches = pathname === item.href || pathname.startsWith(item.href + '/')
-    if (!matches) return best
-    if (!best || item.href.length > best.length) return item.href
-    return best
-  }, null)
+  const activeHref = activeNavHref(pathname, items)
 
   return (
     <nav

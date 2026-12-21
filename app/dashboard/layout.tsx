@@ -32,7 +32,7 @@ export default async function DashboardLayout({
 
   return (
     <QueryProvider>
-      <div className="flex min-h-screen bg-ms-surface-100">
+      <div data-ms-app className="flex min-h-screen bg-ms-surface-100">
         {/* Desktop sidebar - 248px wide per design system */}
         <DashboardSidebar roles={roles} />
         
@@ -40,7 +40,7 @@ export default async function DashboardLayout({
         <div className="min-w-0 flex-1 lg:ps-[260px]">
           <DashboardHeader />
           {/* pb-24 on mobile for bottom nav clearance */}
-          <main className="p-4 pb-24 lg:p-6 lg:pb-6">
+          <main className="p-4 pb-24 lg:p-6 lg:pb-6 xl:px-8">
             {children}
           </main>
         </div>

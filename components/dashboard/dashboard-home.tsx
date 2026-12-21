@@ -267,7 +267,7 @@ export function DashboardHome({ data, streakWeeks = 0 }: DashboardHomeProps) {
     } else if (!data.publicHandle) {
       upNextBody = copy.upNext.mentorNoHandle
       upNextAction = (
-        <Link href="/dashboard/profile" className={buttonClass('primary', 'sm')}>
+        <Link href="/dashboard/profile#onelink" className={buttonClass('primary', 'sm')}>
           {copy.upNext.claimLink}
         </Link>
       )

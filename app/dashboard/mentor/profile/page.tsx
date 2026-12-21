@@ -3,13 +3,17 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { buttonClass } from '@/components/dashboard/ui'
+import { LoadErrorPanel, PageHeader, PageShell, SkeletonPanels } from '@/components/dashboard/page-kit'
+import { getPagesCopy } from '@/components/dashboard/pages-copy'
+import { useI18n } from '@/lib/i18n'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
-import { ArrowLeft, ExternalLink, Loader2, Save, X } from 'lucide-react'
+import { ExternalLink, Loader2, RefreshCw, Save, X } from 'lucide-react'
 
 interface MentorProfile {
   display_name: string
@@ -36,12 +40,12 @@ export default function MentorProfilePage() {
   const [isSaving, setIsSaving] = useState(false)
   const [newExpertise, setNewExpertise] = useState('')
   const { toast } = useToast()
-
-  useEffect(() => {
-    fetchProfile()
-  }, [])
+  const { locale } = useI18n()
+  const copy = getPagesCopy(locale)
+  const c = copy.mentorProfile
 
   const fetchProfile = async () => {
+    setIsLoading(true)
     try {
       const response = await fetch('/api/profile/me')
       if (response.ok) {
@@ -58,15 +62,16 @@ export default function MentorProfilePage() {
         })
       }
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to load profile',
-        variant: 'destructive'
-      })
+      console.error('Mentor details: could not load the profile:', error)
     } finally {
       setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    void fetchProfile()
+    // Runs once: the profile is loaded when the page opens.
+  }, [])
 
   const handleSave = async () => {
     if (!profile) return
@@ -88,10 +93,7 @@ export default function MentorProfilePage() {
       })
 
       if (response.ok) {
-        toast({
-          title: 'Profile Updated',
-          description: 'Your mentor profile has been saved.'
-        })
+        toast({ title: c.saved })
       } else {
         throw new Error('Failed to save')
       }
@@ -125,57 +127,65 @@ export default function MentorProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <PageShell>
+        <PageHeader title={c.title} description={c.description} />
+        <SkeletonPanels count={2} label={copy.profile.loading} />
+      </PageShell>
     )
   }
 
   if (!profile) {
     return (
-      <div className="text-center py-8">
-        <p className="text-muted-foreground">Failed to load profile</p>
-      </div>
+      <PageShell>
+        <PageHeader title={c.title} description={c.description} />
+        <LoadErrorPanel
+          title={copy.profile.errorTitle}
+          body={copy.profile.errorBody}
+          actions={
+            <button type="button" onClick={() => void fetchProfile()} className={buttonClass('primary', 'md')}>
+              <RefreshCw className="size-4" aria-hidden />
+              {copy.common.tryAgain}
+            </button>
+          }
+        />
+      </PageShell>
     )
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard/mentor">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold">Edit Mentor Profile</h1>
-            <p className="text-muted-foreground">
-              Update your public mentor profile information
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {profile.public_handle && (
-            <Link href={`/m/${profile.public_handle}`} target="_blank">
-              <Button variant="outline" size="sm">
-                <ExternalLink className="h-4 w-4 mr-2" />
-                View Public Profile
-              </Button>
-            </Link>
-          )}
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            Save Changes
-          </Button>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        title={c.title}
+        description={c.description}
+        actions={
+          <>
+            {profile.public_handle ? (
+              <Link
+                href={`/m/${profile.public_handle}`}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonClass('secondary', 'md')}
+              >
+                <ExternalLink className="size-4" aria-hidden />
+                {copy.collaborations.openLink}
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving}
+              className={buttonClass('accent', 'md', 'disabled:cursor-not-allowed disabled:opacity-60')}
+            >
+              {isSaving ? (
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              ) : (
+                <Save className="size-4" aria-hidden />
+              )}
+              {isSaving ? c.saving : c.save}
+            </button>
+          </>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Basic Info */}
@@ -254,10 +264,12 @@ export default function MentorProfilePage() {
                 <Badge key={expertise} variant="secondary" className="gap-1">
                   {expertise}
                   <button
+                    type="button"
                     onClick={() => removeExpertise(expertise)}
-                    className="ml-1 hover:text-destructive"
+                    aria-label={`Remove ${expertise}`}
+                    className="ms-1 rounded-full hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-focus"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-3 w-3" aria-hidden />
                   </button>
                 </Badge>
               ))}
@@ -291,20 +303,22 @@ export default function MentorProfilePage() {
                   .filter(s => !profile.expertise_areas.includes(s))
                   .slice(0, 8)
                   .map((suggestion) => (
-                    <Badge
+                    <button
                       key={suggestion}
-                      variant="outline"
-                      className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
+                      type="button"
                       onClick={() => addExpertise(suggestion)}
+                      className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-focus"
                     >
-                      + {suggestion}
-                    </Badge>
+                      <Badge variant="outline" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">
+                        + {suggestion}
+                      </Badge>
+                    </button>
                   ))}
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
-    </div>
+    </PageShell>
   )
 }
