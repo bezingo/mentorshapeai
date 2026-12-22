@@ -1,3 +1,4 @@
+import { customOrigin, domainEnabled } from './mentorshape-origin'
 import { betterAuth } from 'better-auth'
 import { magicLink } from 'better-auth/plugins'
 import { Pool } from 'pg'
@@ -123,8 +124,11 @@ export const auth = betterAuth({
       maxAge: 60 * 5, // 5 minutes
     },
   },
-  baseURL:
-    previewOrigin ||
+  baseURL: domainEnabled ? {
+    allowedHosts: ['mentorshape-app.vercel.app', new URL(customOrigin).host],
+    protocol: 'https',
+    fallback: process.env.NEXT_PUBLIC_APP_URL,
+  } : previewOrigin ||
     process.env.BETTER_AUTH_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
     'http://localhost:3000',
@@ -132,6 +136,7 @@ export const auth = betterAuth({
   trustedOrigins: Array.from(
     new Set(
       [
+        domainEnabled ? customOrigin : undefined,
         previewOrigin,
         process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : undefined,
         process.env.BETTER_AUTH_URL,

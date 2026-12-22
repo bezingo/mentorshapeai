@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAuth, getProfileId } from '@/lib/auth-helpers'
 import { scrapeLinkedInProfile } from '@/lib/firecrawl'
+import { importSocialCrawlProfile } from '@/lib/socialcrawl'
 import { parseProfileText } from '@/lib/ai/profile-builder'
 
 /**
@@ -37,30 +38,28 @@ export async function POST(request: Request) {
 
     const { linkedin_url } = await request.json()
 
-    if (!linkedin_url || !linkedin_url.includes('linkedin.com/in/')) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_URL', message: 'Invalid LinkedIn URL. URL must contain linkedin.com/in/' } },
-        { status: 400 }
-      )
+    let profileUrl: URL
+    try {
+      profileUrl = new URL(linkedin_url)
+      if (!['http:', 'https:'].includes(profileUrl.protocol) ||
+          !/^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/i.test(profileUrl.hostname) ||
+          profileUrl.username || profileUrl.password || profileUrl.port ||
+          !/^\/in\/[\p{L}\p{N}_-]+\/?$/u.test(decodeURIComponent(profileUrl.pathname))) {
+        throw new Error('Invalid profile URL')
+      }
+    } catch {
+      return NextResponse.json({ error: { code: 'INVALID_URL', message: 'Enter a LinkedIn member profile URL.' } }, { status: 400 })
     }
-
-    // Scrape LinkedIn profile using Firecrawl
-    const scrapedText = await scrapeLinkedInProfile(linkedin_url)
-
-    if (!scrapedText || scrapedText.trim().length === 0) {
-      return NextResponse.json(
-        {
-          error: {
-            code: 'SCRAPE_FAILED',
-            message: 'Unable to extract content from LinkedIn profile. The profile may be private or unavailable.',
-          },
-        },
-        { status: 400 }
-      )
+    const canonical = 'https://www.linkedin.com' + profileUrl.pathname
+    const key = process.env.SOCIALCRAWL_API_KEY
+    let parsedData
+    if (key) {
+      parsedData = await importSocialCrawlProfile(canonical, key)
+    } else {
+      const scrapedText = await scrapeLinkedInProfile(canonical)
+      if (!scrapedText?.trim()) throw new Error('Profile is private or unavailable')
+      parsedData = await parseProfileText(scrapedText)
     }
-
-    // Parse the scraped content with AI
-    const parsedData = await parseProfileText(scrapedText)
 
     // Return structured data for review (NOT auto-saved)
     // User should call /api/profile/import to save selected sections
@@ -79,7 +78,9 @@ export async function POST(request: Request) {
       },
     })
   } catch (error: unknown) {
-    console.error('Error parsing LinkedIn:', error)
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json({ error: { code: 'UNAUTHORIZED', message: 'Sign in to import your profile.' } }, { status: 401 })
+    }
 
     const errorMessage = error instanceof Error ? error.message : 'Failed to parse LinkedIn profile'
 
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
       {
         error: {
           code: 'PARSE_FAILED',
-          message: errorMessage,
+          message: 'LinkedIn import is temporarily unavailable.',
         },
       },
       { status: 500 }

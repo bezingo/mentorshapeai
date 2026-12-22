@@ -68,7 +68,7 @@ export function ProfileImportStep({
           displayName: parsed.display_name || displayName,
           headline: parsed.headline || headline,
           bio: parsed.bio || bio,
-          topics: Array.isArray(parsed.skills)
+          topics: Array.isArray(parsed.skills) && parsed.skills.length > 0
             ? parsed.skills.slice(0, 5).map((s: string | { name?: string }) =>
                 typeof s === 'string' ? s.toLowerCase() : (s.name || '').toLowerCase()
               )
@@ -80,20 +80,10 @@ export function ProfileImportStep({
             : 'Draft ready below. Edit anything before it goes live.'
         )
       } else {
-        // Helpful client-side slug draft so preview/unauthenticated walkthrough still feels alive
-        const slugPart = clean.split('linkedin.com/in/')[1]?.replace(/\/.*$/, '') || ''
-        if (slugPart && !displayName) {
-          const guessName = slugPart
-            .split('-')
-            .filter((p) => !/^\d+$/.test(p))
-            .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-            .join(' ')
-          if (guessName) onChange({ displayName: guessName })
-        }
         setImportNotice(
           isAr
             ? 'لم نتمكن من قراءة LinkedIn تلقائياً الآن. يمكنك تعديل المسوّدة مباشرة أدناه.'
-            : 'LinkedIn import needs a signed-in session with scraper access. Edit your draft directly below.'
+            : 'LinkedIn import was unavailable. Sign in and check your profile URL, or edit your draft below.'
         )
         setShowDraftEditor(true)
       }
@@ -251,10 +241,12 @@ export function ProfileImportStep({
             className="inline-flex items-center justify-center gap-1.5 rounded-[12px] bg-[#1a1550] text-white px-4 min-h-[48px] text-[14px] font-semibold hover:bg-[#2a2470] transition-colors disabled:opacity-50 shrink-0"
           >
             {isImporting ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            <span>{isAr ? 'استيراد' : 'Draft'}</span>
+            <span>{isAr ? 'استيراد' : 'Import'}</span>
           </button>
         </div>
       </div>
+
+      <p className="text-sm text-[#494560]">{isAr ? 'عند الاستيراد، يقرأ SocialCrawl ملفك العام على LinkedIn. راجع المسوّدة قبل حفظها.' : 'Import uses SocialCrawl to read your public LinkedIn profile. Review the draft before saving.'}</p>
 
       {/* Upload CV (PDF) */}
       <div>

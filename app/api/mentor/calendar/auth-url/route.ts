@@ -1,3 +1,4 @@
+import { calendarOrigin } from '@/lib/mentorshape-origin'
 import { NextResponse } from 'next/server'
 import { requireAuth, getCurrentProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
     const state = createOAuthState(profile.id, calendarId)
 
     // Generate the Google OAuth URL
-    const authUrl = getAuthorizationUrl(state)
+    const authUrl = getAuthorizationUrl(state, calendarOrigin(request.url) + '/api/mentor/calendar/callback')
 
     return NextResponse.json({
       data: {

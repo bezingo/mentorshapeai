@@ -1,3 +1,4 @@
+import { calendarOrigin } from '@/lib/mentorshape-origin'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, getCurrentProfile } from '@/lib/auth-helpers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -9,11 +10,6 @@ import {
   fetchBusyBlocks,
 } from '@/lib/google/calendar-client'
 
-
-// Redirect URLs
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-const DASHBOARD_REDIRECT = `${APP_URL}/dashboard/mentor/availability?calendar_connected=true`
-const ERROR_REDIRECT = `${APP_URL}/dashboard/mentor/availability?calendar_error=true`
 
 /**
  * GET /api/mentor/calendar/callback
@@ -27,6 +23,9 @@ const ERROR_REDIRECT = `${APP_URL}/dashboard/mentor/availability?calendar_error=
  * 7. Redirect to appropriate page
  */
 export async function GET(request: NextRequest) {
+  const APP_URL = calendarOrigin(request.url)
+  const DASHBOARD_REDIRECT = APP_URL + '/dashboard/mentor/availability?calendar_connected=true'
+  const ERROR_REDIRECT = APP_URL + '/dashboard/mentor/availability?calendar_error=true'
   const searchParams = request.nextUrl.searchParams
   const code = searchParams.get('code')
   const state = searchParams.get('state')
@@ -94,7 +93,7 @@ export async function GET(request: NextRequest) {
     // Exchange authorization code for tokens
     let tokens
     try {
-      tokens = await exchangeCodeForTokens(code, parsedState.calendar_id)
+      tokens = await exchangeCodeForTokens(code, parsedState.calendar_id, APP_URL + '/api/mentor/calendar/callback')
     } catch (err) {
       console.error('Google test authorization failed')
       return NextResponse.redirect(

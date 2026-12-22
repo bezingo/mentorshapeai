@@ -28,7 +28,7 @@ export const CALENDAR_SCOPES = [
 /**
  * Create a base OAuth2 client without credentials
  */
-export function createOAuth2Client(): OAuth2Client {
+export function createOAuth2Client(redirectUri = GOOGLE_REDIRECT_URI): OAuth2Client {
   if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
     throw new Error(
       'Missing Google OAuth environment variables. ' +
@@ -39,7 +39,7 @@ export function createOAuth2Client(): OAuth2Client {
   return new google.auth.OAuth2(
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
-    GOOGLE_REDIRECT_URI
+    redirectUri
   )
 }
 
@@ -49,8 +49,8 @@ export function createOAuth2Client(): OAuth2Client {
  * @param state - Encrypted state parameter containing profile_id and CSRF token
  * @returns The authorization URL to redirect the user to
  */
-export function getAuthorizationUrl(state: string): string {
-  const oauth2Client = createOAuth2Client()
+export function getAuthorizationUrl(state: string, redirectUri?: string): string {
+  const oauth2Client = createOAuth2Client(redirectUri)
 
   return oauth2Client.generateAuthUrl({
     access_type: 'offline', // Request refresh token
@@ -67,12 +67,12 @@ export function getAuthorizationUrl(state: string): string {
  * @param code - The authorization code from the OAuth callback
  * @returns Object containing tokens and expiry
  */
-export async function exchangeCodeForTokens(code: string, calendarId: string): Promise<{
+export async function exchangeCodeForTokens(code: string, calendarId: string, redirectUri?: string): Promise<{
   access_token: string
   refresh_token: string
   expiry_date: number
 }> {
-  const oauth2Client = createOAuth2Client()
+  const oauth2Client = createOAuth2Client(redirectUri)
 
   const { tokens } = await oauth2Client.getToken(code)
 
