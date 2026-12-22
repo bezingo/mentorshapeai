@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RiCalendarCheckLine, RiCalendarLine, RiCheckLine, RiLoader4Line } from '@remixicon/react'
 import { buttonClass } from '@/components/dashboard/ui'
 import { IconBadge, Panel } from '@/components/dashboard/page-kit'
@@ -66,6 +66,10 @@ export function CalendarConnectCard({
   const [isLoading, setIsLoading] = useState(false)
   const [calendarId, setCalendarId] = useState('')
   const [failed, setFailed] = useState(false)
+  const [showTestSite, setShowTestSite] = useState(false)
+  useEffect(() => {
+    setShowTestSite(window.location.hostname === 'mentorshape.life')
+  }, [])
   const { locale } = useI18n()
   const c = getPagesCopy(locale).availability.calendar
 
@@ -145,6 +149,11 @@ export function CalendarConnectCard({
           )}
           {isLoading ? c.connecting : c.connect}
         </button>
+        {showTestSite && (
+          <a className="text-ms-body-s underline md:text-end" href="https://mentorshape-app.vercel.app/dashboard/mentor/availability">
+            {locale === 'ar' ? 'أو اربط التقويم من عنوان الاختبار باستخدام حساب Mentorshape نفسه' : 'Or connect on the test site with the same Mentorshape account'}
+          </a>
+        )}
         {failed ? (
           <p role="alert" className="text-ms-body-s text-ms-danger md:text-end">
             {c.failed}

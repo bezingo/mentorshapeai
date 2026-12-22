@@ -197,7 +197,7 @@ export function ProfileImportStep({
             dir="ltr"
             className="flex items-center rounded-[12px] bg-white px-3 min-h-[46px] shadow-[inset_0_0_0_1.5px_rgba(26,21,80,0.16)] focus-within:shadow-[inset_0_0_0_2px_#1a1550]"
           >
-            <span className="font-mono text-[12px] text-[#7f7ca8] shrink-0">mentorshape.com/</span>
+            <span className="font-mono text-[12px] text-[#7f7ca8] shrink-0">mentorshape.life/m/</span>
             <input
               id="ob-handle"
               type="text"

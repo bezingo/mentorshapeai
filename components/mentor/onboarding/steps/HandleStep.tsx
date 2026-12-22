@@ -119,7 +119,7 @@ export function HandleStep() {
   const needsMoreChars = handle.length > 0 && handle.length < 3
 
   // Full profile URL
-  const profileUrl = handle ? `mentorshape.com/m/${handle}` : 'mentorshape.com/m/your-handle'
+  const profileUrl = handle ? `mentorshape.life/m/${handle}` : 'mentorshape.life/m/your-handle'
 
   return (
     <div className="space-y-8 py-4">

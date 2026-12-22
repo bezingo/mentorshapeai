@@ -260,7 +260,7 @@ export function ReviewStep({ onEditStep }: ReviewStepProps) {
           {handle ? (
             <div className="space-y-2">
               <p className="text-sm font-medium">
-                mentorshape.com/m/{handle}
+                mentorshape.life/m/{handle}
               </p>
               <p className="text-xs text-muted-foreground">
                 This will be your public profile URL

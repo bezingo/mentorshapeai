@@ -338,7 +338,7 @@ function SignUpContent() {
           className="flex items-center rounded-[12px] bg-white px-3.5 min-h-[48px] shadow-[inset_0_0_0_1.5px_rgba(26,21,80,0.18)] focus-within:shadow-[inset_0_0_0_2px_#1a1550] transition-shadow"
         >
           <span className="font-mono text-[13px] text-[#7f7ca8] select-none shrink-0">
-            mentorshape.com/
+            mentorshape.life/m/
           </span>
           <input
             id="onelink-handle"

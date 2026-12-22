@@ -496,7 +496,7 @@ export function UniversityAffiliationStep({
                   {displayName || 'Your Name'}
                 </div>
                 <div className="font-mono text-[12px] text-[#524d7a]">
-                  mentorshape.com/{handle || 'yourname'}
+                  mentorshape.life/m/{handle || 'yourname'}
                 </div>
               </div>
             </div>
